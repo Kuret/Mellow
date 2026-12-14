@@ -52,14 +52,8 @@ class AboutDialogScreen extends HookConsumerWidget {
       children: [
         ListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Gecko Version'),
-          subtitle: Consumer(
-            builder: (context, ref, child) {
-              final geckoVersion = ref.watch(geckoVersionProvider);
-
-              return Text(geckoVersion.value ?? 'N/A');
-            },
-          ),
+          title: const Text('Component Versions'),
+          subtitle: const _ComponentVersions(),
         ),
         const Divider(),
         ListTile(
@@ -137,6 +131,59 @@ class AboutDialogScreen extends HookConsumerWidget {
           },
         ),
       ],
+    );
+  }
+}
+
+/// The bundled engine components, each with its version.
+class _ComponentVersions extends HookConsumerWidget {
+  const _ComponentVersions();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final gecko = ref.watch(geckoComponentVersionsProvider);
+
+    // Blank while loading, so a version that is on its way never flashes N/A.
+    // A failure counts even while Riverpod still reports it as loading (a
+    // provider that retries does until it gives up).
+    String version<T>(AsyncValue<T> source, String? Function(T value) read) {
+      return switch (source) {
+        AsyncData(:final value) => read(value) ?? 'N/A',
+        _ when source.hasError => 'N/A',
+        _ => '',
+      };
+    }
+
+    // Product names, never translated.
+    final rows = [
+      ('Gecko', version(gecko, (v) => v.gecko)),
+      ('Android Components', version(gecko, (v) => v.androidComponents)),
+      ('Application Services', version(gecko, (v) => v.applicationServices)),
+    ];
+
+    final nameStyle = TextStyle(color: Theme.of(context).colorScheme.onSurface);
+
+    // A row per component rather than a table: with large text or on a narrow
+    // phone the names would claim the width and squeeze the versions out of a
+    // column. A row that does not fit puts the version under its name instead.
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final (name, value) in rows)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Wrap(
+                spacing: 12,
+                children: [
+                  Text(name, style: nameStyle),
+                  Text(value),
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

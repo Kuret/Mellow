@@ -28,7 +28,14 @@ Future<PackageInfo> packageInfo(Ref ref) async {
   return await PackageInfo.fromPlatform();
 }
 
-@Riverpod(keepAlive: true)
-Future<String> geckoVersion(Ref ref) async {
-  return await GeckoBrowserService().getGeckoVersion();
+// The component versions are fixed for the life of the process, so they are
+// read from native once and kept.
+
+/// The versions are compiled into the app: a read that failed once fails every
+/// time, and retrying would only keep the About dialog blank while it tries.
+Duration? _noRetry(int retryCount, Object error) => null;
+
+@Riverpod(keepAlive: true, retry: _noRetry)
+Future<GeckoComponentVersions> geckoComponentVersions(Ref ref) async {
+  return await GeckoBrowserService().getComponentVersions();
 }
