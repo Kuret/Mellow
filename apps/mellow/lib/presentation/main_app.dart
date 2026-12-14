@@ -26,6 +26,7 @@ import 'package:mellow/domain/services/app_initialization.dart';
 import 'package:mellow/features/geckoview/domain/providers.dart';
 import 'package:mellow/features/sync/domain/entities/sync_repository_state.dart';
 import 'package:mellow/features/sync/domain/repositories/sync.dart';
+import 'package:mellow/features/user/domain/presentation/widgets/browser_lock_cover_color.dart';
 import 'package:mellow/presentation/widgets/failure_widget.dart';
 import 'package:mellow/presentation/widgets/multi_finger_tap_guard.dart';
 import 'package:mellow/utils/ui_helper.dart' as ui_helper;
@@ -80,11 +81,14 @@ class MainApp extends HookConsumerWidget {
           themeMode: themeMode,
           routerConfig: router.value,
           builder: (context, child) {
-            return MultiFingerTapGuard(
-              child: _SyncEventListener(
-                child: _DownloadStoppedListener(
-                  child: _StrictContainerBlockListener(
-                    child: child ?? const SizedBox.shrink(),
+            // Only this shell shows a profile, hence the lock screen.
+            return BrowserLockCoverColor(
+              child: MultiFingerTapGuard(
+                child: _SyncEventListener(
+                  child: _DownloadStoppedListener(
+                    child: _StrictContainerBlockListener(
+                      child: child ?? const SizedBox.shrink(),
+                    ),
                   ),
                 ),
               ),

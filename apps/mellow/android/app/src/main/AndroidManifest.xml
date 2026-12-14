@@ -54,7 +54,8 @@
         android:name=".MyApplication"
         android:icon="@mipmap/launcher_icon"
         android:usesCleartextTraffic="true"
-        android:enableOnBackInvokedCallback="true">
+        android:enableOnBackInvokedCallback="true"
+        android:memtagMode="async">
         
         <activity 
             android:name="app.mellow.browser.flutter_mozilla_components.activities.NotificationActivity" 
@@ -70,6 +71,25 @@
                 <action android:name="app.mellow.browser.gatekeeper.ALWAYS_ALLOW" />
             </intent-filter>
         </receiver>
+
+        <receiver
+            android:name="app.mellow.browser.flutter_mozilla_components.addons.AddonUpdatePermissionReceiver"
+            android:exported="false" />
+
+        <!-- Merged in by org.mozilla.components:feature-addons and removed here.
+             It answers the buttons of AC's add-on update notification, reading the
+             notification id and the "allowed" flag through its own context rather
+             than the profile context the updater wrote them with, so neither
+             button worked; it also crashed in a process without components.
+             ProfileAddonUpdater posts its own notification, answered by
+             AddonUpdatePermissionReceiver, and nothing posts AC's any more. -->
+        <service
+            android:name="mozilla.components.feature.addons.update.DefaultAddonUpdater$NotificationHandlerService"
+            tools:node="remove" />
+
+        <receiver
+            android:name="org.ironfoxoss.unifiedpush.PushReceiver"
+            tools:node="remove" />
 
         <!-- Merged in by org.mozilla.components:feature-pwa and removed here.
              It is exported, so any app can start it, and it opens ManifestStorage

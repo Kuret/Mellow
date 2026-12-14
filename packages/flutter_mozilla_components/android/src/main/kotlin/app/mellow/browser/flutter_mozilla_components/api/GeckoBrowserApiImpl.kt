@@ -24,6 +24,7 @@ import app.mellow.browser.flutter_mozilla_components.pigeons.AddonCollection
 import app.mellow.browser.flutter_mozilla_components.pigeons.BrowserExtensionEvents
 import app.mellow.browser.flutter_mozilla_components.pigeons.ContentBlocking
 import app.mellow.browser.flutter_mozilla_components.pigeons.GeckoAddonEvents
+import app.mellow.browser.flutter_mozilla_components.pigeons.GeckoComponentVersions
 import app.mellow.browser.flutter_mozilla_components.pigeons.GeckoEngineSettings
 import app.mellow.browser.flutter_mozilla_components.pigeons.GeckoAddonsApi
 import app.mellow.browser.flutter_mozilla_components.pigeons.GeckoAppLinksApi
@@ -188,8 +189,12 @@ class GeckoBrowserApiImpl : GeckoBrowserApi {
         this.activity = null
     }
 
-    override fun getGeckoVersion(): String {
-        return GeckoViewBuildConfig.MOZ_APP_VERSION + "-" + GeckoViewBuildConfig.MOZ_APP_BUILDID
+    override fun getComponentVersions(): GeckoComponentVersions {
+        return GeckoComponentVersions(
+            gecko = GeckoViewBuildConfig.MOZ_APP_VERSION + "-" + GeckoViewBuildConfig.MOZ_APP_BUILDID,
+            androidComponents = mozilla.components.Build.VERSION,
+            applicationServices = mozilla.components.Build.APPLICATION_SERVICES_VERSION,
+        )
     }
 
     override fun initialize(

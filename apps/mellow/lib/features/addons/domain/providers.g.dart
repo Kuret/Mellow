@@ -50,7 +50,7 @@ final class AddonDetailsProvider
   }
 }
 
-String _$addonDetailsHash() => r'b8b7b0620d618488227fb6b8ba889279b933b707';
+String _$addonDetailsHash() => r'dd972477e1bcb580f4fb06a34059ed21d593974a';
 
 final class AddonDetailsFamily extends $Family
     with
@@ -658,7 +658,7 @@ final class AddonUpdateCheckProvider
   }
 }
 
-String _$addonUpdateCheckHash() => r'496cf9756101c9c36fa4b90f1fd92627aee92177';
+String _$addonUpdateCheckHash() => r'2b50bd2d0546bf234ad0ddd64f47f089ffe17dd1';
 
 final class AddonUpdateCheckFamily extends $Family
     with

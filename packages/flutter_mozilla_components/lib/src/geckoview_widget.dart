@@ -63,11 +63,19 @@ class _GeckoViewState extends State<GeckoView> {
     'app.mellow.browser.flutter_mozilla_components/trim_memory',
   );
 
-  static const _visibility = MethodChannel(
+  static const _engineView = MethodChannel(
     'app.mellow.browser.flutter_mozilla_components/engine_view',
   );
 
   final browserService = GeckoBrowserService();
+
+  /// Flutter's focus on the page: held while the platform view, or anything
+  /// under it, has focus. It never takes focus itself.
+  final _pageFocus = FocusNode(
+    debugLabel: 'GeckoView page',
+    canRequestFocus: false,
+    skipTraversal: true,
+  );
   late final AppLifecycleListener _listener;
   StreamSubscription<bool>? _viewReadySubscription;
 
@@ -198,13 +206,47 @@ class _GeckoViewState extends State<GeckoView> {
   /// being painted, and nothing else would then hide it.
   Future<void> _applyContainerVisibility() async {
     try {
-      await _visibility.invokeMethod<void>(
+      await _engineView.invokeMethod<void>(
         'setEngineViewVisible',
         widget.isPainted,
       );
+
+      // Hiding the page drops its native focus onto the Flutter view, and
+      // showing it does not give it back. Flutter focus stays on the page
+      // through that without an event, so it is checked here, and only here:
+      // when focus is elsewhere (Find in Page, the address editor) the page
+      // must not take it.
+      if (widget.isPainted && _pageFocus.hasFocus) {
+        await _restoreEngineViewFocus(true);
+      }
     } catch (error, stackTrace) {
       developer.log(
         'Failed to set engine view visibility',
+        name: 'GeckoView',
+        level: 900,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+  }
+
+  /// Gives the page native focus back, once Flutter focus has returned to it.
+  ///
+  /// Flutter clears the page's native focus when its own focus moves off the
+  /// view, into a sheet or a dialog, but doesn't give it back when focus
+  /// returns: the page would stay without its caret, its keyboard and the keys
+  /// typed until a tap.
+  ///
+  /// The native side may still be waiting for the page to be shown and laid
+  /// out; losing Flutter focus before then cancels that request.
+  Future<void> _restoreEngineViewFocus(bool focused) async {
+    try {
+      await _engineView.invokeMethod<void>(
+        focused ? 'focusEngineView' : 'cancelEngineViewFocus',
+      );
+    } catch (error, stackTrace) {
+      developer.log(
+        'Failed to ${focused ? 'focus' : 'release'} engine view',
         name: 'GeckoView',
         level: 900,
         error: error,
@@ -218,14 +260,18 @@ class _GeckoViewState extends State<GeckoView> {
     platform.setMethodCallHandler(null);
     unawaited(_viewReadySubscription?.cancel());
     _listener.dispose();
+    _pageFocus.dispose();
 
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return PlatformViewKeyboard(
-      child: PlatformViewLink(
+    return Focus(
+      focusNode: _pageFocus,
+      onFocusChange: (focused) => unawaited(_restoreEngineViewFocus(focused)),
+      child: PlatformViewKeyboard(
+        child: PlatformViewLink(
         viewType: 'app.mellow.browser/gecko',
         surfaceFactory: (context, controller) =>
             PointerInputSurface(controller: controller),
@@ -255,6 +301,7 @@ class _GeckoViewState extends State<GeckoView> {
             // ignore: discarded_futures that hos it is done in docs
             ..create();
         },
+        ),
       ),
     );
   }

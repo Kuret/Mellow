@@ -144,6 +144,8 @@ String formatUpdateAttemptStatus(AddonUpdateAttemptInfo? attempt) {
       attempt?.message?.isNotEmpty == true
           ? 'Update failed: ${attempt!.message}'
           : 'Update failed',
+    AddonUpdateStatus.needsPermissions =>
+      'This update asks for new permissions. Review them to install it.',
     null => 'No update checks recorded yet',
   };
 }

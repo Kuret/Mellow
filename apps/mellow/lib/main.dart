@@ -72,6 +72,7 @@ import 'package:mellow/features/spaces_sync/domain/spaces_sync_service.dart';
 import 'package:mellow/features/sync/domain/repositories/sync.dart';
 import 'package:mellow/features/user/data/database/riverpod_storage.dart';
 import 'package:mellow/features/user/data/providers.dart';
+import 'package:mellow/features/user/domain/providers/profile_auth.dart';
 import 'package:mellow/features/user/domain/repositories/cache.dart';
 import 'package:mellow/features/user/domain/repositories/engine_settings.dart';
 import 'package:mellow/features/user/domain/repositories/general_settings.dart';
@@ -616,6 +617,10 @@ void main() async {
   // this engine to check a password asks as soon as Dart runs, and is told to
   // ask again until a profile is active.
   ProfileLockFlutterApi.setUp(ExternalWindowPasswordCheck());
+
+  // Before anything is drawn: a cover an earlier engine left on the window
+  // would hide this engine's startup screens.
+  unawaited(resetBrowserLockCoverForNewEngine());
 
   await HomeWidget.setAppGroupId('weblibre');
 

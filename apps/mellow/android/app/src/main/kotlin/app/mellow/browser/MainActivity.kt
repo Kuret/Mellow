@@ -25,10 +25,16 @@ import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
+import android.view.KeyEvent
+import android.view.View
+import android.view.ViewGroup
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentManager
 import app.mellow.browser.flutter_mozilla_components.FlutterEngineCoordinator
 import app.mellow.browser.flutter_mozilla_components.HomePressDispatcher
+import app.mellow.browser.flutter_mozilla_components.lock.BrowserLockCover
 import app.mellow.browser.flutter_mozilla_components.startup.LaunchTrust
 import app.mellow.browser.flutter_mozilla_components.startup.StartupIntentBroker
 import app.mellow.browser.flutter_mozilla_components.startup.StartupPaths
@@ -36,6 +42,7 @@ import app.mellow.browser.simple_intent_receiver.IntentApprovals
 import app.mellow.browser.simple_intent_receiver.IntentCallerResolver
 import app.mellow.browser.simple_intent_receiver.IntentReceiverHost
 import io.flutter.embedding.android.FlutterFragmentActivity
+import io.flutter.embedding.android.FlutterView
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.FlutterEngineCache
 import io.flutter.plugin.common.MethodChannel
@@ -73,12 +80,72 @@ class MainActivity : FlutterFragmentActivity(), IntentReceiverHost {
         // the plugin's undelivered backlog survives that replacement. After
         // process death there is no backlog, so Android's launch must be taken.
         isRestoredLaunch = savedInstanceState?.getString(STATE_INTENT_PROCESS) == intentProcessId
+        keepFlutterViewFocusHighlightOff()
         super.onCreate(null)
 
         enableTransparentSystemBars()
+        BrowserLockCover.attach(this)
 
         // Restored straight into a pinned task (e.g. the process was killed while in PiP).
         checkAndExitPiP()
+    }
+
+    /**
+     * Switches Android's default focus highlight off for the [FlutterView] the
+     * moment its fragment has created it, which is before it is attached and so
+     * before it can gain focus.
+     *
+     * The highlight is a translucent wash over the whole window. A hardware
+     * keyboard or D-pad (focus outside touch mode) makes the view take focus on
+     * a cold launch, and the flag only takes effect on the *next* focus change:
+     * setting it after the first gain, for example once Gecko attaches, leaves
+     * the wash in place. All of the app's UI is drawn by Flutter, so it is
+     * never wanted. Registered before `super.onCreate`, which is what adds the
+     * fragment.
+     */
+    private fun keepFlutterViewFocusHighlightOff() {
+        supportFragmentManager.registerFragmentLifecycleCallbacks(
+            object : FragmentManager.FragmentLifecycleCallbacks() {
+                override fun onFragmentViewCreated(
+                    fm: FragmentManager,
+                    f: Fragment,
+                    v: View,
+                    savedInstanceState: Bundle?,
+                ) {
+                    findFlutterView(v)?.defaultFocusHighlightEnabled = false
+                }
+            },
+            false,
+        )
+    }
+
+    private fun findFlutterView(view: View): FlutterView? {
+        if (view is FlutterView) return view
+        if (view !is ViewGroup) return null
+        for (index in 0 until view.childCount) {
+            findFlutterView(view.getChildAt(index))?.let { return it }
+        }
+        return null
+    }
+
+    /**
+     * A locked profile's window is covered from the moment it goes out of sight
+     * until Dart has drawn its lock decision; see [BrowserLockCover].
+     */
+    override fun onStart() {
+        super.onStart()
+        BrowserLockCover.onStart(this)
+    }
+
+    override fun onStop() {
+        BrowserLockCover.onStop(this)
+        super.onStop()
+    }
+
+    /** Keys go nowhere while the window is covered, as touches do not. */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (BrowserLockCover.consumesKey(this, event)) return true
+        return super.dispatchKeyEvent(event)
     }
 
     /**
@@ -274,6 +341,8 @@ class MainActivity : FlutterFragmentActivity(), IntentReceiverHost {
         Log.d(TAG, "onDestroy: isFinishing=$isFinishing, " +
             "cachedEngine=${engineTag(FlutterEngineCache.getInstance().get(ENGINE_ID))}")
         super.onDestroy()
+
+        BrowserLockCover.detach(this)
 
         if (!isFinishing) {
             Log.d(TAG, "onDestroy: system-initiated destroy, clearing stale engine")

@@ -440,6 +440,10 @@ class _UpdatesSection extends ConsumerWidget {
       children: [
         Text('Updates', style: theme.textTheme.titleMedium),
         const SizedBox(height: 8),
+        if (addon.pendingUpdatePermissions case final request?) ...[
+          _PendingUpdatePermissionsCard(addonId: addonId, request: request),
+          const SizedBox(height: 12),
+        ],
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -487,6 +491,115 @@ class _UpdatesSection extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// An update waiting for new permissions. The system notification asks too,
+/// but it can be swiped away, and is never shown with notifications off.
+class _PendingUpdatePermissionsCard extends ConsumerWidget {
+  final String addonId;
+  final AddonUpdatePermissionRequest request;
+
+  const _PendingUpdatePermissionsCard({
+    required this.addonId,
+    required this.request,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    // Also while "Not now" is on its way: an update tapped then would find
+    // nothing left to accept.
+    final busy =
+        ref.watch(addonUpdateCheckProvider(addonId)).isLoading ||
+        ref.watch(addonDetailsProvider(addonId)).isLoading;
+
+    Widget permissionLine(String text, IconData icon) => Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 20, color: theme.colorScheme.primary),
+          const SizedBox(width: 12),
+          Expanded(child: Text(text)),
+        ],
+      ),
+    );
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Update needs new permissions',
+              style: theme.textTheme.titleSmall,
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'The new version asks for the permissions below. '
+              'It is installed once you allow them.',
+            ),
+            if (request.translatedPermissions.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text('Permissions', style: theme.textTheme.labelLarge),
+              for (final permission in request.translatedPermissions)
+                permissionLine(permission, Icons.check_circle_outline),
+            ],
+            if (request.translatedDataCollectionPermissions.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(
+                'Required Data Collection',
+                style: theme.textTheme.labelLarge,
+              ),
+              for (final permission
+                  in request.translatedDataCollectionPermissions)
+                permissionLine(permission, Icons.data_usage_outlined),
+            ],
+            const SizedBox(height: 12),
+            OverflowBar(
+              alignment: MainAxisAlignment.end,
+              spacing: 8,
+              children: [
+                TextButton(
+                  onPressed: busy
+                      ? null
+                      : () => ref
+                            .read(addonDetailsProvider(addonId).notifier)
+                            .declineUpdatePermissions(request.id),
+                  child: const Text('Not now'),
+                ),
+                FilledButton(
+                  onPressed: busy
+                      ? null
+                      : () => _acceptUpdatePermissions(
+                          context,
+                          ref,
+                          addonId,
+                          request.id,
+                        ),
+                  child: const Text('Update'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+Future<void> _acceptUpdatePermissions(
+  BuildContext context,
+  WidgetRef ref,
+  String addonId,
+  String requestId,
+) async {
+  final result = await ref
+      .read(addonUpdateCheckProvider(addonId).notifier)
+      .acceptPermissionsAndUpdate(requestId);
+  if (!context.mounted) return;
+  _reportUpdateResult(context, result);
 }
 
 String _displayAvailableVersion(AddonInfo addon, AddonStoreInfo? storeInfo) {
@@ -566,9 +679,12 @@ void _reportUpdateResult(
   String? fallback,
 }) {
   switch (result) {
-    case AddonUpdateRunDone(:final message):
-      final text = (message != null && message.isNotEmpty) ? message : fallback;
-      if (text != null) showInfoMessage(context, text);
+    case AddonUpdateRunDone(:final attempt):
+      if (attempt != null) {
+        showInfoMessage(context, formatUpdateAttemptStatus(attempt));
+      } else if (fallback != null) {
+        showInfoMessage(context, fallback);
+      }
     case AddonUpdateRunNoRemoteSource():
       showErrorMessage(
         context,
@@ -576,6 +692,11 @@ void _reportUpdateResult(
       );
     case AddonUpdateRunFailed():
       showErrorMessage(context, 'Failed to start update check.');
+    case AddonUpdateRunNeedsPermissions():
+      showInfoMessage(
+        context,
+        'This update asks for new permissions. Review them to install it.',
+      );
   }
 }
 

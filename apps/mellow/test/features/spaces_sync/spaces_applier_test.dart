@@ -194,6 +194,55 @@ void main() {
     expect(await harness.db.syncStateDao.getDigest('good'), isNotNull);
   });
 
+  // Zen gh-16614: a sender may reference built-in containers this profile
+  // does not have, with no container record for them, in any order.
+  test('missing built-ins are created on demand, out of order', () async {
+    final harness = openApplierHarness();
+    await seedSpaces(harness.db, [space1]);
+
+    final failed = await harness.container
+        .read(spacesApplierProvider)
+        .applyBatch([
+          record(
+            ZenSpaceRecord(
+              uuid: space1,
+              name: 'S',
+              icon: null,
+              theme: null,
+              containerGuid: 'builtin-2',
+              children: const [],
+            ),
+          ),
+          record(
+            tabRecord('work', workspaceUuid: space1, containerGuid: 'builtin-2'),
+          ),
+          record(
+            tabRecord(
+              'personal',
+              workspaceUuid: space1,
+              containerGuid: 'builtin-1',
+            ),
+          ),
+          record(
+            tabRecord('bogus', workspaceUuid: space1, containerGuid: 'builtin-5'),
+          ),
+        ], firstSync: false);
+
+    expect(failed, {'bogus'});
+    final work = await harness.db.containerDao
+        .getBySyncGuid('builtin-2')
+        .getSingleOrNull();
+    final personal = await harness.db.containerDao
+        .getBySyncGuid('builtin-1')
+        .getSingleOrNull();
+    expect(work?.name, 'Work');
+    expect(personal?.name, 'Personal');
+    expect(work!.id, isNot(personal!.id));
+    expect((await summaryOf(harness.db, 'work')).containerId, work.id);
+    expect((await summaryOf(harness.db, 'personal')).containerId, personal.id);
+    expect(await tabIds(harness.db), isNot(contains('bogus')));
+  });
+
   test('an incoming new tab is a cold row', () async {
     final harness = openApplierHarness();
     await seedSpaces(harness.db, [space1]);

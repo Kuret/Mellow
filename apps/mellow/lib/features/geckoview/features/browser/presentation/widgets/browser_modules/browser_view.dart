@@ -50,7 +50,6 @@ import 'package:mellow/features/intent_gatekeeper/domain/entities/intent_source_
 import 'package:mellow/features/intent_gatekeeper/domain/entities/pending_intent_decision.dart';
 import 'package:mellow/features/intent_gatekeeper/domain/services/intent_gatekeeper.dart';
 import 'package:mellow/features/intent_gatekeeper/presentation/widgets/intent_gatekeeper_dialog.dart';
-import 'package:mellow/features/user/domain/providers/profile_auth.dart';
 import 'package:mellow/features/user/domain/repositories/general_settings.dart';
 import 'package:mellow/presentation/hooks/on_initialization.dart';
 import 'package:mellow/utils/ui_helper.dart';
@@ -619,10 +618,6 @@ class _BrowserViewState extends ConsumerState<BrowserView>
           );
           _timerPaused = false;
         }
-
-        unawaited(
-          ref.read(profileAuthStateProvider.notifier).revalidateAfterResume(),
-        );
 
         if (_suggestionCountTime != null &&
             DateTime.now().difference(_suggestionCountTime!) >
