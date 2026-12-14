@@ -39,9 +39,9 @@ class CopyEmail extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return ListTile(
       leading: const Icon(MdiIcons.emailMultiple),
-      title: const Text('Share email address'),
+      title: const Text('Copy email address'),
       onTap: () async {
-        final email = hitResult.tryGetLink().mapNotNull((url) => url.host);
+        final email = hitResult.tryGetEmailAddress();
         if (email != null) {
           await Clipboard.setData(ClipboardData(text: email));
 

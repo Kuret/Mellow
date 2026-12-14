@@ -41,7 +41,7 @@ class ShareEmail extends HookConsumerWidget {
       leading: const Icon(MdiIcons.emailArrowRight),
       title: const Text('Share email address'),
       onTap: () async {
-        final email = hitResult.tryGetLink().mapNotNull((url) => url.path);
+        final email = hitResult.tryGetEmailAddress();
         if (email != null) {
           await SharePlus.instance.share(ShareParams(text: email));
 
