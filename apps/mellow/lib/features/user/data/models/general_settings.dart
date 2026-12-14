@@ -309,7 +309,7 @@ class GeneralSettings with FastEquatable {
            quickTabSwitcherTitleWidth ?? defaultQuickTabSwitcherTitleWidth,
        syncServerOverride = syncServerOverride ?? '',
        syncTokenServerOverride = syncTokenServerOverride ?? '',
-       allowNonManifestPwaInstall = allowNonManifestPwaInstall ?? false,
+       allowNonManifestPwaInstall = allowNonManifestPwaInstall ?? true,
        blockExternalAppsEnabled = blockExternalAppsEnabled ?? false,
        externalAppIntentPolicies = externalAppIntentPolicies ?? const {},
        appLinksMode = appLinksMode ?? AppLinksMode.ask,
