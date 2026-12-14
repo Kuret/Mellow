@@ -398,7 +398,12 @@ enum class AddonUpdateStatus(val raw: Int) {
   NOT_INSTALLED(0),
   SUCCESSFULLY_UPDATED(1),
   NO_UPDATE_AVAILABLE(2),
-  ERROR(3);
+  ERROR(3),
+  /**
+   * Stopped to ask for new permissions; the request is on the add-on
+   * ([AddonInfo.pendingUpdatePermissions]).
+   */
+  NEEDS_PERMISSIONS(4);
 
   companion object {
     fun ofRaw(raw: Int): AddonUpdateStatus? {
@@ -2390,6 +2395,56 @@ data class WebExtensionData (
   }
 }
 
+/**
+ * New permissions an update asked for, still waiting for an answer.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class AddonUpdatePermissionRequest (
+  /** Identifies exactly these permissions; pass it back to accept them. */
+  val id: String,
+  val translatedPermissions: List<String>,
+  val translatedDataCollectionPermissions: List<String>
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): AddonUpdatePermissionRequest {
+      val id = pigeonVar_list[0] as String
+      val translatedPermissions = pigeonVar_list[1] as List<String>
+      val translatedDataCollectionPermissions = pigeonVar_list[2] as List<String>
+      return AddonUpdatePermissionRequest(id, translatedPermissions, translatedDataCollectionPermissions)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      id,
+      translatedPermissions,
+      translatedDataCollectionPermissions,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as AddonUpdatePermissionRequest
+    return GeckoPigeonUtils.deepEquals(this.id, other.id) && GeckoPigeonUtils.deepEquals(this.translatedPermissions, other.translatedPermissions) && GeckoPigeonUtils.deepEquals(this.translatedDataCollectionPermissions, other.translatedDataCollectionPermissions)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + GeckoPigeonUtils.deepHash(this.id)
+    result = 31 * result + GeckoPigeonUtils.deepHash(this.translatedPermissions)
+    result = 31 * result + GeckoPigeonUtils.deepHash(this.translatedDataCollectionPermissions)
+    return result
+  }
+  override fun toString(): String {
+    return "AddonUpdatePermissionRequest(id=$id, translatedPermissions=$translatedPermissions, translatedDataCollectionPermissions=$translatedDataCollectionPermissions)"
+  }
+}
+
 /** Generated class from Pigeon that represents data sent in messages. */
 data class AddonInfo (
   val id: String,
@@ -2420,7 +2475,8 @@ data class AddonInfo (
   val optionsPageUrl: String? = null,
   val openOptionsPageInTab: Boolean,
   val disabledReason: AddonDisabledReason? = null,
-  val incognito: AddonIncognito
+  val incognito: AddonIncognito,
+  val pendingUpdatePermissions: AddonUpdatePermissionRequest? = null
 )
  {
   companion object {
@@ -2454,7 +2510,8 @@ data class AddonInfo (
       val openOptionsPageInTab = pigeonVar_list[26] as Boolean
       val disabledReason = pigeonVar_list[27] as AddonDisabledReason?
       val incognito = pigeonVar_list[28] as AddonIncognito
-      return AddonInfo(id, displayName, summary, description, downloadUrl, version, installedVersion, translatedPermissions, translatedRequiredDataCollectionPermissions, authorName, authorUrl, homepageUrl, detailUrl, ratingUrl, ratingAverage, ratingReviews, createdAt, updatedAt, icon, isInstalled, isEnabled, isSupported, isAllowedInPrivateBrowsing, isAutoUpdateEnabled, isLocalFileInstalled, optionsPageUrl, openOptionsPageInTab, disabledReason, incognito)
+      val pendingUpdatePermissions = pigeonVar_list[29] as AddonUpdatePermissionRequest?
+      return AddonInfo(id, displayName, summary, description, downloadUrl, version, installedVersion, translatedPermissions, translatedRequiredDataCollectionPermissions, authorName, authorUrl, homepageUrl, detailUrl, ratingUrl, ratingAverage, ratingReviews, createdAt, updatedAt, icon, isInstalled, isEnabled, isSupported, isAllowedInPrivateBrowsing, isAutoUpdateEnabled, isLocalFileInstalled, optionsPageUrl, openOptionsPageInTab, disabledReason, incognito, pendingUpdatePermissions)
     }
   }
   fun toList(): List<Any?> {
@@ -2488,6 +2545,7 @@ data class AddonInfo (
       openOptionsPageInTab,
       disabledReason,
       incognito,
+      pendingUpdatePermissions,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -2498,7 +2556,7 @@ data class AddonInfo (
       return true
     }
     val other = other as AddonInfo
-    return GeckoPigeonUtils.deepEquals(this.id, other.id) && GeckoPigeonUtils.deepEquals(this.displayName, other.displayName) && GeckoPigeonUtils.deepEquals(this.summary, other.summary) && GeckoPigeonUtils.deepEquals(this.description, other.description) && GeckoPigeonUtils.deepEquals(this.downloadUrl, other.downloadUrl) && GeckoPigeonUtils.deepEquals(this.version, other.version) && GeckoPigeonUtils.deepEquals(this.installedVersion, other.installedVersion) && GeckoPigeonUtils.deepEquals(this.translatedPermissions, other.translatedPermissions) && GeckoPigeonUtils.deepEquals(this.translatedRequiredDataCollectionPermissions, other.translatedRequiredDataCollectionPermissions) && GeckoPigeonUtils.deepEquals(this.authorName, other.authorName) && GeckoPigeonUtils.deepEquals(this.authorUrl, other.authorUrl) && GeckoPigeonUtils.deepEquals(this.homepageUrl, other.homepageUrl) && GeckoPigeonUtils.deepEquals(this.detailUrl, other.detailUrl) && GeckoPigeonUtils.deepEquals(this.ratingUrl, other.ratingUrl) && GeckoPigeonUtils.deepEquals(this.ratingAverage, other.ratingAverage) && GeckoPigeonUtils.deepEquals(this.ratingReviews, other.ratingReviews) && GeckoPigeonUtils.deepEquals(this.createdAt, other.createdAt) && GeckoPigeonUtils.deepEquals(this.updatedAt, other.updatedAt) && GeckoPigeonUtils.deepEquals(this.icon, other.icon) && GeckoPigeonUtils.deepEquals(this.isInstalled, other.isInstalled) && GeckoPigeonUtils.deepEquals(this.isEnabled, other.isEnabled) && GeckoPigeonUtils.deepEquals(this.isSupported, other.isSupported) && GeckoPigeonUtils.deepEquals(this.isAllowedInPrivateBrowsing, other.isAllowedInPrivateBrowsing) && GeckoPigeonUtils.deepEquals(this.isAutoUpdateEnabled, other.isAutoUpdateEnabled) && GeckoPigeonUtils.deepEquals(this.isLocalFileInstalled, other.isLocalFileInstalled) && GeckoPigeonUtils.deepEquals(this.optionsPageUrl, other.optionsPageUrl) && GeckoPigeonUtils.deepEquals(this.openOptionsPageInTab, other.openOptionsPageInTab) && GeckoPigeonUtils.deepEquals(this.disabledReason, other.disabledReason) && GeckoPigeonUtils.deepEquals(this.incognito, other.incognito)
+    return GeckoPigeonUtils.deepEquals(this.id, other.id) && GeckoPigeonUtils.deepEquals(this.displayName, other.displayName) && GeckoPigeonUtils.deepEquals(this.summary, other.summary) && GeckoPigeonUtils.deepEquals(this.description, other.description) && GeckoPigeonUtils.deepEquals(this.downloadUrl, other.downloadUrl) && GeckoPigeonUtils.deepEquals(this.version, other.version) && GeckoPigeonUtils.deepEquals(this.installedVersion, other.installedVersion) && GeckoPigeonUtils.deepEquals(this.translatedPermissions, other.translatedPermissions) && GeckoPigeonUtils.deepEquals(this.translatedRequiredDataCollectionPermissions, other.translatedRequiredDataCollectionPermissions) && GeckoPigeonUtils.deepEquals(this.authorName, other.authorName) && GeckoPigeonUtils.deepEquals(this.authorUrl, other.authorUrl) && GeckoPigeonUtils.deepEquals(this.homepageUrl, other.homepageUrl) && GeckoPigeonUtils.deepEquals(this.detailUrl, other.detailUrl) && GeckoPigeonUtils.deepEquals(this.ratingUrl, other.ratingUrl) && GeckoPigeonUtils.deepEquals(this.ratingAverage, other.ratingAverage) && GeckoPigeonUtils.deepEquals(this.ratingReviews, other.ratingReviews) && GeckoPigeonUtils.deepEquals(this.createdAt, other.createdAt) && GeckoPigeonUtils.deepEquals(this.updatedAt, other.updatedAt) && GeckoPigeonUtils.deepEquals(this.icon, other.icon) && GeckoPigeonUtils.deepEquals(this.isInstalled, other.isInstalled) && GeckoPigeonUtils.deepEquals(this.isEnabled, other.isEnabled) && GeckoPigeonUtils.deepEquals(this.isSupported, other.isSupported) && GeckoPigeonUtils.deepEquals(this.isAllowedInPrivateBrowsing, other.isAllowedInPrivateBrowsing) && GeckoPigeonUtils.deepEquals(this.isAutoUpdateEnabled, other.isAutoUpdateEnabled) && GeckoPigeonUtils.deepEquals(this.isLocalFileInstalled, other.isLocalFileInstalled) && GeckoPigeonUtils.deepEquals(this.optionsPageUrl, other.optionsPageUrl) && GeckoPigeonUtils.deepEquals(this.openOptionsPageInTab, other.openOptionsPageInTab) && GeckoPigeonUtils.deepEquals(this.disabledReason, other.disabledReason) && GeckoPigeonUtils.deepEquals(this.incognito, other.incognito) && GeckoPigeonUtils.deepEquals(this.pendingUpdatePermissions, other.pendingUpdatePermissions)
   }
 
   override fun hashCode(): Int {
@@ -2532,10 +2590,11 @@ data class AddonInfo (
     result = 31 * result + GeckoPigeonUtils.deepHash(this.openOptionsPageInTab)
     result = 31 * result + GeckoPigeonUtils.deepHash(this.disabledReason)
     result = 31 * result + GeckoPigeonUtils.deepHash(this.incognito)
+    result = 31 * result + GeckoPigeonUtils.deepHash(this.pendingUpdatePermissions)
     return result
   }
   override fun toString(): String {
-    return "AddonInfo(id=$id, displayName=$displayName, summary=$summary, description=$description, downloadUrl=$downloadUrl, version=$version, installedVersion=$installedVersion, translatedPermissions=$translatedPermissions, translatedRequiredDataCollectionPermissions=$translatedRequiredDataCollectionPermissions, authorName=$authorName, authorUrl=$authorUrl, homepageUrl=$homepageUrl, detailUrl=$detailUrl, ratingUrl=$ratingUrl, ratingAverage=$ratingAverage, ratingReviews=$ratingReviews, createdAt=$createdAt, updatedAt=$updatedAt, icon=${icon?.contentToString()}, isInstalled=$isInstalled, isEnabled=$isEnabled, isSupported=$isSupported, isAllowedInPrivateBrowsing=$isAllowedInPrivateBrowsing, isAutoUpdateEnabled=$isAutoUpdateEnabled, isLocalFileInstalled=$isLocalFileInstalled, optionsPageUrl=$optionsPageUrl, openOptionsPageInTab=$openOptionsPageInTab, disabledReason=$disabledReason, incognito=$incognito)"
+    return "AddonInfo(id=$id, displayName=$displayName, summary=$summary, description=$description, downloadUrl=$downloadUrl, version=$version, installedVersion=$installedVersion, translatedPermissions=$translatedPermissions, translatedRequiredDataCollectionPermissions=$translatedRequiredDataCollectionPermissions, authorName=$authorName, authorUrl=$authorUrl, homepageUrl=$homepageUrl, detailUrl=$detailUrl, ratingUrl=$ratingUrl, ratingAverage=$ratingAverage, ratingReviews=$ratingReviews, createdAt=$createdAt, updatedAt=$updatedAt, icon=${icon?.contentToString()}, isInstalled=$isInstalled, isEnabled=$isEnabled, isSupported=$isSupported, isAllowedInPrivateBrowsing=$isAllowedInPrivateBrowsing, isAutoUpdateEnabled=$isAutoUpdateEnabled, isLocalFileInstalled=$isLocalFileInstalled, optionsPageUrl=$optionsPageUrl, openOptionsPageInTab=$openOptionsPageInTab, disabledReason=$disabledReason, incognito=$incognito, pendingUpdatePermissions=$pendingUpdatePermissions)"
   }
 }
 
@@ -3921,6 +3980,58 @@ data class AddonCollection (
   }
   override fun toString(): String {
     return "AddonCollection(serverURL=$serverURL, collectionUser=$collectionUser, collectionName=$collectionName)"
+  }
+}
+
+/**
+ * Versions of the Mozilla components the browser engine is built from.
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class GeckoComponentVersions (
+  /** GeckoView, as `<version>-<build id>` (e.g. "159.0-20261020123456"). */
+  val gecko: String,
+  /** Mozilla Android Components (e.g. "159.0"). */
+  val androidComponents: String,
+  /** Mozilla Application Services that Android Components was built against. */
+  val applicationServices: String
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): GeckoComponentVersions {
+      val gecko = pigeonVar_list[0] as String
+      val androidComponents = pigeonVar_list[1] as String
+      val applicationServices = pigeonVar_list[2] as String
+      return GeckoComponentVersions(gecko, androidComponents, applicationServices)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      gecko,
+      androidComponents,
+      applicationServices,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as GeckoComponentVersions
+    return GeckoPigeonUtils.deepEquals(this.gecko, other.gecko) && GeckoPigeonUtils.deepEquals(this.androidComponents, other.androidComponents) && GeckoPigeonUtils.deepEquals(this.applicationServices, other.applicationServices)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + GeckoPigeonUtils.deepHash(this.gecko)
+    result = 31 * result + GeckoPigeonUtils.deepHash(this.androidComponents)
+    result = 31 * result + GeckoPigeonUtils.deepHash(this.applicationServices)
+    return result
+  }
+  override fun toString(): String {
+    return "GeckoComponentVersions(gecko=$gecko, androidComponents=$androidComponents, applicationServices=$applicationServices)"
   }
 }
 
@@ -6260,275 +6371,285 @@ private open class GeckoPigeonCodec : StandardMessageCodec() {
       }
       197.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          AddonInfo.fromList(it)
+          AddonUpdatePermissionRequest.fromList(it)
         }
       }
       198.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          AddonListingPreview.fromList(it)
+          AddonInfo.fromList(it)
         }
       }
       199.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          AddonListing.fromList(it)
+          AddonListingPreview.fromList(it)
         }
       }
       200.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          AddonStoreInfo.fromList(it)
+          AddonListing.fromList(it)
         }
       }
       201.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          AddonUpdateAttemptInfo.fromList(it)
+          AddonStoreInfo.fromList(it)
         }
       }
       202.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          GeckoSuggestion.fromList(it)
+          AddonUpdateAttemptInfo.fromList(it)
         }
       }
       203.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          TabContent.fromList(it)
+          GeckoSuggestion.fromList(it)
         }
       }
       204.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          ContentBlocking.fromList(it)
+          TabContent.fromList(it)
         }
       }
       205.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          DohSettings.fromList(it)
+          ContentBlocking.fromList(it)
         }
       }
       206.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          GeckoEngineSettings.fromList(it)
+          DohSettings.fromList(it)
         }
       }
       207.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          AutocompleteResult.fromList(it)
+          GeckoEngineSettings.fromList(it)
         }
       }
       208.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          UnknownHitResult.fromList(it)
+          AutocompleteResult.fromList(it)
         }
       }
       209.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          ImageHitResult.fromList(it)
+          UnknownHitResult.fromList(it)
         }
       }
       210.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          VideoHitResult.fromList(it)
+          ImageHitResult.fromList(it)
         }
       }
       211.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          AudioHitResult.fromList(it)
+          VideoHitResult.fromList(it)
         }
       }
       212.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          ImageSrcHitResult.fromList(it)
+          AudioHitResult.fromList(it)
         }
       }
       213.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          PhoneHitResult.fromList(it)
+          ImageSrcHitResult.fromList(it)
         }
       }
       214.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          EmailHitResult.fromList(it)
+          PhoneHitResult.fromList(it)
         }
       }
       215.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          GeoHitResult.fromList(it)
+          EmailHitResult.fromList(it)
         }
       }
       216.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          DownloadState.fromList(it)
+          GeoHitResult.fromList(it)
         }
       }
       217.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          ShareInternetResourceState.fromList(it)
+          DownloadState.fromList(it)
         }
       }
       218.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          AddonCollection.fromList(it)
+          ShareInternetResourceState.fromList(it)
         }
       }
       219.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          SyncEngineStatus.fromList(it)
+          AddonCollection.fromList(it)
         }
       }
       220.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          SyncAccountInfo.fromList(it)
+          GeckoComponentVersions.fromList(it)
         }
       }
       221.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          SyncDevice.fromList(it)
+          SyncEngineStatus.fromList(it)
         }
       }
       222.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          SyncIncomingTab.fromList(it)
+          SyncAccountInfo.fromList(it)
         }
       }
       223.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          SyncRemoteTab.fromList(it)
+          SyncDevice.fromList(it)
         }
       }
       224.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          SyncDeviceTabs.fromList(it)
+          SyncIncomingTab.fromList(it)
         }
       }
       225.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          SyncCredentials.fromList(it)
+          SyncRemoteTab.fromList(it)
         }
       }
       226.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          PreferredDownloadManager.fromList(it)
+          SyncDeviceTabs.fromList(it)
         }
       }
       227.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          GeckoPref.fromList(it)
+          SyncCredentials.fromList(it)
         }
       }
       228.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          ContainerSiteAssignment.fromList(it)
+          PreferredDownloadManager.fromList(it)
         }
       }
       229.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          ProxyLoadError.fromList(it)
+          GeckoPref.fromList(it)
         }
       }
       230.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          GeckoHeader.fromList(it)
+          ContainerSiteAssignment.fromList(it)
         }
       }
       231.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          GeckoFetchRequest.fromList(it)
+          ProxyLoadError.fromList(it)
         }
       }
       232.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          GeckoFetchResponse.fromList(it)
+          GeckoHeader.fromList(it)
         }
       }
       233.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          BookmarkNode.fromList(it)
+          GeckoFetchRequest.fromList(it)
         }
       }
       234.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          BookmarkImportNode.fromList(it)
+          GeckoFetchResponse.fromList(it)
         }
       }
       235.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          BookmarkInsertTreeResult.fromList(it)
+          BookmarkNode.fromList(it)
         }
       }
       236.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          BookmarkInfo.fromList(it)
+          BookmarkImportNode.fromList(it)
         }
       }
       237.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          SitePermissions.fromList(it)
+          BookmarkInsertTreeResult.fromList(it)
         }
       }
       238.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          TrackingProtectionException.fromList(it)
+          BookmarkInfo.fromList(it)
         }
       }
       239.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          AppLinkTarget.fromList(it)
+          SitePermissions.fromList(it)
         }
       }
       240.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          ProtectedTargetPattern.fromList(it)
+          TrackingProtectionException.fromList(it)
         }
       }
       241.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          NativeAppLinkRule.fromList(it)
+          AppLinkTarget.fromList(it)
         }
       }
       242.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          NativeContextAppLinkPolicy.fromList(it)
+          ProtectedTargetPattern.fromList(it)
         }
       }
       243.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          AppLinkPolicySnapshot.fromList(it)
+          NativeAppLinkRule.fromList(it)
         }
       }
       244.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          AppLinkPromptRequest.fromList(it)
+          NativeContextAppLinkPolicy.fromList(it)
         }
       }
       245.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          AppLinkResolutionResult.fromList(it)
+          AppLinkPolicySnapshot.fromList(it)
         }
       }
       246.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          PwaIcon.fromList(it)
+          AppLinkPromptRequest.fromList(it)
         }
       }
       247.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          ShareTargetFiles.fromList(it)
+          AppLinkResolutionResult.fromList(it)
         }
       }
       248.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          ShareTargetParams.fromList(it)
+          PwaIcon.fromList(it)
         }
       }
       249.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          ShareTarget.fromList(it)
+          ShareTargetFiles.fromList(it)
         }
       }
       250.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          ExternalApplicationResource.fromList(it)
+          ShareTargetParams.fromList(it)
         }
       }
       251.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          ShareTarget.fromList(it)
+        }
+      }
+      252.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          ExternalApplicationResource.fromList(it)
+        }
+      }
+      253.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
           PwaManifest.fromList(it)
         }
@@ -6810,224 +6931,232 @@ private open class GeckoPigeonCodec : StandardMessageCodec() {
         stream.write(196)
         writeValue(stream, value.toList())
       }
-      is AddonInfo -> {
+      is AddonUpdatePermissionRequest -> {
         stream.write(197)
         writeValue(stream, value.toList())
       }
-      is AddonListingPreview -> {
+      is AddonInfo -> {
         stream.write(198)
         writeValue(stream, value.toList())
       }
-      is AddonListing -> {
+      is AddonListingPreview -> {
         stream.write(199)
         writeValue(stream, value.toList())
       }
-      is AddonStoreInfo -> {
+      is AddonListing -> {
         stream.write(200)
         writeValue(stream, value.toList())
       }
-      is AddonUpdateAttemptInfo -> {
+      is AddonStoreInfo -> {
         stream.write(201)
         writeValue(stream, value.toList())
       }
-      is GeckoSuggestion -> {
+      is AddonUpdateAttemptInfo -> {
         stream.write(202)
         writeValue(stream, value.toList())
       }
-      is TabContent -> {
+      is GeckoSuggestion -> {
         stream.write(203)
         writeValue(stream, value.toList())
       }
-      is ContentBlocking -> {
+      is TabContent -> {
         stream.write(204)
         writeValue(stream, value.toList())
       }
-      is DohSettings -> {
+      is ContentBlocking -> {
         stream.write(205)
         writeValue(stream, value.toList())
       }
-      is GeckoEngineSettings -> {
+      is DohSettings -> {
         stream.write(206)
         writeValue(stream, value.toList())
       }
-      is AutocompleteResult -> {
+      is GeckoEngineSettings -> {
         stream.write(207)
         writeValue(stream, value.toList())
       }
-      is UnknownHitResult -> {
+      is AutocompleteResult -> {
         stream.write(208)
         writeValue(stream, value.toList())
       }
-      is ImageHitResult -> {
+      is UnknownHitResult -> {
         stream.write(209)
         writeValue(stream, value.toList())
       }
-      is VideoHitResult -> {
+      is ImageHitResult -> {
         stream.write(210)
         writeValue(stream, value.toList())
       }
-      is AudioHitResult -> {
+      is VideoHitResult -> {
         stream.write(211)
         writeValue(stream, value.toList())
       }
-      is ImageSrcHitResult -> {
+      is AudioHitResult -> {
         stream.write(212)
         writeValue(stream, value.toList())
       }
-      is PhoneHitResult -> {
+      is ImageSrcHitResult -> {
         stream.write(213)
         writeValue(stream, value.toList())
       }
-      is EmailHitResult -> {
+      is PhoneHitResult -> {
         stream.write(214)
         writeValue(stream, value.toList())
       }
-      is GeoHitResult -> {
+      is EmailHitResult -> {
         stream.write(215)
         writeValue(stream, value.toList())
       }
-      is DownloadState -> {
+      is GeoHitResult -> {
         stream.write(216)
         writeValue(stream, value.toList())
       }
-      is ShareInternetResourceState -> {
+      is DownloadState -> {
         stream.write(217)
         writeValue(stream, value.toList())
       }
-      is AddonCollection -> {
+      is ShareInternetResourceState -> {
         stream.write(218)
         writeValue(stream, value.toList())
       }
-      is SyncEngineStatus -> {
+      is AddonCollection -> {
         stream.write(219)
         writeValue(stream, value.toList())
       }
-      is SyncAccountInfo -> {
+      is GeckoComponentVersions -> {
         stream.write(220)
         writeValue(stream, value.toList())
       }
-      is SyncDevice -> {
+      is SyncEngineStatus -> {
         stream.write(221)
         writeValue(stream, value.toList())
       }
-      is SyncIncomingTab -> {
+      is SyncAccountInfo -> {
         stream.write(222)
         writeValue(stream, value.toList())
       }
-      is SyncRemoteTab -> {
+      is SyncDevice -> {
         stream.write(223)
         writeValue(stream, value.toList())
       }
-      is SyncDeviceTabs -> {
+      is SyncIncomingTab -> {
         stream.write(224)
         writeValue(stream, value.toList())
       }
-      is SyncCredentials -> {
+      is SyncRemoteTab -> {
         stream.write(225)
         writeValue(stream, value.toList())
       }
-      is PreferredDownloadManager -> {
+      is SyncDeviceTabs -> {
         stream.write(226)
         writeValue(stream, value.toList())
       }
-      is GeckoPref -> {
+      is SyncCredentials -> {
         stream.write(227)
         writeValue(stream, value.toList())
       }
-      is ContainerSiteAssignment -> {
+      is PreferredDownloadManager -> {
         stream.write(228)
         writeValue(stream, value.toList())
       }
-      is ProxyLoadError -> {
+      is GeckoPref -> {
         stream.write(229)
         writeValue(stream, value.toList())
       }
-      is GeckoHeader -> {
+      is ContainerSiteAssignment -> {
         stream.write(230)
         writeValue(stream, value.toList())
       }
-      is GeckoFetchRequest -> {
+      is ProxyLoadError -> {
         stream.write(231)
         writeValue(stream, value.toList())
       }
-      is GeckoFetchResponse -> {
+      is GeckoHeader -> {
         stream.write(232)
         writeValue(stream, value.toList())
       }
-      is BookmarkNode -> {
+      is GeckoFetchRequest -> {
         stream.write(233)
         writeValue(stream, value.toList())
       }
-      is BookmarkImportNode -> {
+      is GeckoFetchResponse -> {
         stream.write(234)
         writeValue(stream, value.toList())
       }
-      is BookmarkInsertTreeResult -> {
+      is BookmarkNode -> {
         stream.write(235)
         writeValue(stream, value.toList())
       }
-      is BookmarkInfo -> {
+      is BookmarkImportNode -> {
         stream.write(236)
         writeValue(stream, value.toList())
       }
-      is SitePermissions -> {
+      is BookmarkInsertTreeResult -> {
         stream.write(237)
         writeValue(stream, value.toList())
       }
-      is TrackingProtectionException -> {
+      is BookmarkInfo -> {
         stream.write(238)
         writeValue(stream, value.toList())
       }
-      is AppLinkTarget -> {
+      is SitePermissions -> {
         stream.write(239)
         writeValue(stream, value.toList())
       }
-      is ProtectedTargetPattern -> {
+      is TrackingProtectionException -> {
         stream.write(240)
         writeValue(stream, value.toList())
       }
-      is NativeAppLinkRule -> {
+      is AppLinkTarget -> {
         stream.write(241)
         writeValue(stream, value.toList())
       }
-      is NativeContextAppLinkPolicy -> {
+      is ProtectedTargetPattern -> {
         stream.write(242)
         writeValue(stream, value.toList())
       }
-      is AppLinkPolicySnapshot -> {
+      is NativeAppLinkRule -> {
         stream.write(243)
         writeValue(stream, value.toList())
       }
-      is AppLinkPromptRequest -> {
+      is NativeContextAppLinkPolicy -> {
         stream.write(244)
         writeValue(stream, value.toList())
       }
-      is AppLinkResolutionResult -> {
+      is AppLinkPolicySnapshot -> {
         stream.write(245)
         writeValue(stream, value.toList())
       }
-      is PwaIcon -> {
+      is AppLinkPromptRequest -> {
         stream.write(246)
         writeValue(stream, value.toList())
       }
-      is ShareTargetFiles -> {
+      is AppLinkResolutionResult -> {
         stream.write(247)
         writeValue(stream, value.toList())
       }
-      is ShareTargetParams -> {
+      is PwaIcon -> {
         stream.write(248)
         writeValue(stream, value.toList())
       }
-      is ShareTarget -> {
+      is ShareTargetFiles -> {
         stream.write(249)
         writeValue(stream, value.toList())
       }
-      is ExternalApplicationResource -> {
+      is ShareTargetParams -> {
         stream.write(250)
         writeValue(stream, value.toList())
       }
-      is PwaManifest -> {
+      is ShareTarget -> {
         stream.write(251)
+        writeValue(stream, value.toList())
+      }
+      is ExternalApplicationResource -> {
+        stream.write(252)
+        writeValue(stream, value.toList())
+      }
+      is PwaManifest -> {
+        stream.write(253)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -7038,7 +7167,7 @@ private open class GeckoPigeonCodec : StandardMessageCodec() {
 
 /** Generated interface from Pigeon that represents a handler of messages from Flutter. */
 interface GeckoBrowserApi {
-  fun getGeckoVersion(): String
+  fun getComponentVersions(): GeckoComponentVersions
   fun initialize(profileFolder: String, logLevel: LogLevel, contentBlocking: ContentBlocking, addonCollection: AddonCollection?, fxaServerOverride: String?, syncTokenServerOverride: String?, startupSettings: GeckoEngineSettings?, startupUBlockFilterListsPref: String?, clearStartupUBlockFilterListsPref: Boolean)
   fun showNativeFragment(): Boolean
   fun onTrimMemory(level: Long)
@@ -7057,11 +7186,11 @@ interface GeckoBrowserApi {
     fun setUp(binaryMessenger: BinaryMessenger, api: GeckoBrowserApi?, messageChannelSuffix: String = "") {
       val separatedMessageChannelSuffix = if (messageChannelSuffix.isNotEmpty()) ".$messageChannelSuffix" else ""
       run {
-        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.flutter_mozilla_components.GeckoBrowserApi.getGeckoVersion$separatedMessageChannelSuffix", codec)
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.flutter_mozilla_components.GeckoBrowserApi.getComponentVersions$separatedMessageChannelSuffix", codec)
         if (api != null) {
           channel.setMessageHandler { _, reply ->
             val wrapped: List<Any?> = try {
-              listOf(api.getGeckoVersion())
+              listOf(api.getComponentVersions())
             } catch (exception: Throwable) {
               GeckoPigeonUtils.wrapError(exception)
             }
@@ -8622,6 +8751,14 @@ interface GeckoIconsApi {
 interface GeckoPrefApi {
   suspend fun getPrefs(preferenceFilter: List<String>): Map<String, GeckoPref>
   suspend fun applyPrefs(prefs: Map<String, Any>): Map<String, GeckoPref>
+  /**
+   * Writes [prefs] to Gecko's default branch instead of the user branch.
+   *
+   * Default values are not persisted, so they must be written on every
+   * start, and dropping one leaves nothing behind. A user-branch value of the
+   * same preference still wins over it.
+   */
+  suspend fun applyDefaultPrefs(prefs: Map<String, Any>): Map<String, GeckoPref>
   suspend fun resetPrefs(preferenceNames: List<String>)
   fun startObserveChanges()
   fun stopObserveChanges()
@@ -8665,6 +8802,25 @@ interface GeckoPrefApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 listOf(api.applyPrefs(prefsArg))
+              } catch (exception: Throwable) {
+                GeckoPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.flutter_mozilla_components.GeckoPrefApi.applyDefaultPrefs$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val prefsArg = args[0] as Map<String, Any>
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.applyDefaultPrefs(prefsArg))
               } catch (exception: Throwable) {
                 GeckoPigeonUtils.wrapError(exception)
               }
@@ -9446,6 +9602,17 @@ interface GeckoAddonsApi {
   suspend fun triggerAddonUpdate(addonId: String): AddonUpdateAttemptInfo?
   suspend fun triggerAllAddonUpdates()
   suspend fun getLastAddonUpdateAttempt(addonId: String): AddonUpdateAttemptInfo?
+  /**
+   * Allows the new permissions of the request [requestId] names, the one the
+   * user saw, and runs the update. Null, allowing nothing, when that request
+   * is no longer the pending one.
+   */
+  suspend fun acceptAddonUpdatePermissions(addonId: String, requestId: String): AddonUpdateAttemptInfo?
+  /**
+   * Puts off the request [requestId] names until the next check asks again.
+   * Does nothing once a later check replaced it.
+   */
+  suspend fun declineAddonUpdatePermissions(addonId: String, requestId: String)
   suspend fun installAddon(url: String)
   suspend fun isAddonAutoUpdateEnabled(): Boolean
   suspend fun setAddonAutoUpdateEnabled(enabled: Boolean)
@@ -9722,6 +9889,47 @@ interface GeckoAddonsApi {
             CoroutineScope(Dispatchers.Main).launch {
               val wrapped: List<Any?> = try {
                 listOf(api.getLastAddonUpdateAttempt(addonIdArg))
+              } catch (exception: Throwable) {
+                GeckoPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.flutter_mozilla_components.GeckoAddonsApi.acceptAddonUpdatePermissions$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val addonIdArg = args[0] as String
+            val requestIdArg = args[1] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                listOf(api.acceptAddonUpdatePermissions(addonIdArg, requestIdArg))
+              } catch (exception: Throwable) {
+                GeckoPigeonUtils.wrapError(exception)
+              }
+              reply.reply(wrapped)
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.flutter_mozilla_components.GeckoAddonsApi.declineAddonUpdatePermissions$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val addonIdArg = args[0] as String
+            val requestIdArg = args[1] as String
+            CoroutineScope(Dispatchers.Main).launch {
+              val wrapped: List<Any?> = try {
+                api.declineAddonUpdatePermissions(addonIdArg, requestIdArg)
+                listOf(null)
               } catch (exception: Throwable) {
                 GeckoPigeonUtils.wrapError(exception)
               }

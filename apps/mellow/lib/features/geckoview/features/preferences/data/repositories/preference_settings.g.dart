@@ -45,7 +45,7 @@ final class StartupPreferenceEnforcementServiceProvider
 }
 
 String _$startupPreferenceEnforcementServiceHash() =>
-    r'ddc0e5ea7ea5e9c2679965dbe26de5e7dd22599f';
+    r'1504d0c56b2a505ce4daa74fdfb7df6d4e268ec3';
 
 abstract class _$StartupPreferenceEnforcementService extends $Notifier<void> {
   void build();

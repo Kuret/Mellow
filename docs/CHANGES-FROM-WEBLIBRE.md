@@ -122,3 +122,19 @@ holds the mapping and doubles as a patch filter, so upstream commits are transla
 (`git format-patch | identifiers.py | git am -3`). It rewrites identifier *tokens* only — licence
 headers, upstream URLs, the settings-export format marker and the `weblibre_settings` sync key all
 keep the old name, because those either credit upstream or travel off the device.
+
+## 8. Upstream sync, December 2026
+
+WebLibre reviewed to `4305faa7` (23 Nov 2026), Zen `src/zen/sync` to `5375bc1`
+(spaces engine still version 3). Taken: Gecko 159.0 with refreshed
+fingerprinting targets, profile-safe add-on updates and browser-state
+isolation, add-on data-consent changes with engine baseline prefs, the
+browser lock cover, the focus-overlay fix, Alt-Svc clearing, hit-result
+gaps, component versions in About, Mullvad DNS retirement, MTE, and the PWA
+install default. Zen's missing-built-in-container fix needed no code here —
+the applier already synthesised `builtin-1..4`; an out-of-order test now
+pins it. Deferred with reasons in the PR: hairline/Android 16, remembered
+dialog decisions, container inheritance, URL rendering, backup folder
+handling. Everything else in the range was skipped by policy (release
+housekeeping, translations, auto-updater, onboarding/gating, split view and
+other replaced tab/UI semantics, proxy/Tor/push).

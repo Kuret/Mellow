@@ -4,7 +4,7 @@
   "weblibre": {
     "remote": "origin",
     "branch": "main",
-    "last_reviewed": "bf41e2c1a21b69e9c57ffaf489329221879ea5dd"
+    "last_reviewed": "4305faa7c36b684b5e0cc0ee49412a542ca233b0"
   },
   "zen": {
     "path": "../zen-desktop",
@@ -13,7 +13,7 @@
     "contract_paths": [
       "src/zen/sync"
     ],
-    "last_reviewed": "bc8e7ed4728c0e96a3299be647980d403aff115e",
+    "last_reviewed": "5375bc1fb2497e4629e756cb13a7b33bbbf26871",
     "engine_version": 3,
     "clone": "blobless (git clone --filter=blob:none); never shallow - see SKILL.md"
   }

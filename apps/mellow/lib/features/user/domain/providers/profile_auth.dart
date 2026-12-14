@@ -23,7 +23,6 @@ import 'package:clock/clock.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart';
-import 'package:riverpod/riverpod.dart';
 import 'package:mellow/core/filesystem.dart';
 import 'package:mellow/core/logger.dart';
 import 'package:mellow/domain/entities/profile.dart';
@@ -31,6 +30,7 @@ import 'package:mellow/features/user/data/models/auth_settings.dart';
 import 'package:mellow/features/user/domain/providers.dart';
 import 'package:mellow/features/user/domain/services/local_authentication.dart';
 import 'package:mellow/features/user/domain/services/profile_password.dart';
+import 'package:riverpod/riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'profile_auth.g.dart';

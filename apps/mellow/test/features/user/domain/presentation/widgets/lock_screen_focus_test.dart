@@ -26,7 +26,6 @@ import 'package:mellow/features/user/data/models/auth_settings.dart';
 import 'package:mellow/features/user/domain/presentation/widgets/auth_gate.dart';
 import 'package:mellow/features/user/domain/providers.dart';
 import 'package:mellow/features/user/domain/repositories/profile.dart';
-import 'package:mellow/l10n/generated/app_localizations.dart';
 
 class _NoOtherProfiles extends ProfileRepository {
   @override
@@ -80,11 +79,7 @@ void main() {
           ),
           profileRepositoryProvider.overrideWith(_NoOtherProfiles.new),
         ],
-        child: const MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: LockScreen(),
-        ),
+        child: const MaterialApp(home: LockScreen()),
       ),
     );
     // The profile resolves, the field is built, and the screen's own start

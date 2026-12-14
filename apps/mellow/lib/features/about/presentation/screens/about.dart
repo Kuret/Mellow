@@ -50,10 +50,10 @@ class AboutDialogScreen extends HookConsumerWidget {
           'A fork of WebLibre, © Fabian Freund 2024-2026 · Mellow, 2026 · '
           'AGPL-3.0-or-later',
       children: [
-        ListTile(
+        const ListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Component Versions'),
-          subtitle: const _ComponentVersions(),
+          title: Text('Component Versions'),
+          subtitle: _ComponentVersions(),
         ),
         const Divider(),
         ListTile(

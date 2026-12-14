@@ -536,16 +536,13 @@ class _PendingUpdatePermissionsCard extends ConsumerWidget {
               style: theme.textTheme.titleSmall,
             ),
             const SizedBox(height: 4),
-            Text(
+            const Text(
               'The new version asks for the permissions below. '
               'It is installed once you allow them.',
             ),
             if (request.translatedPermissions.isNotEmpty) ...[
               const SizedBox(height: 12),
-              Text(
-                'Permissions',
-                style: theme.textTheme.labelLarge,
-              ),
+              Text('Permissions', style: theme.textTheme.labelLarge),
               for (final permission in request.translatedPermissions)
                 permissionLine(permission, Icons.check_circle_outline),
             ],
@@ -570,7 +567,7 @@ class _PendingUpdatePermissionsCard extends ConsumerWidget {
                       : () => ref
                             .read(addonDetailsProvider(addonId).notifier)
                             .declineUpdatePermissions(request.id),
-                  child: Text('Not now'),
+                  child: const Text('Not now'),
                 ),
                 FilledButton(
                   onPressed: busy
@@ -581,7 +578,7 @@ class _PendingUpdatePermissionsCard extends ConsumerWidget {
                           addonId,
                           request.id,
                         ),
-                  child: Text('Update'),
+                  child: const Text('Update'),
                 ),
               ],
             ),
@@ -676,11 +673,17 @@ Future<bool?> _confirmUpdateDialog(
   );
 }
 
-void _reportUpdateResult(BuildContext context, AddonUpdateRunResult result) {
+void _reportUpdateResult(
+  BuildContext context,
+  AddonUpdateRunResult result, {
+  String? fallback,
+}) {
   switch (result) {
     case AddonUpdateRunDone(:final attempt):
       if (attempt != null) {
-        showInfoMessage(context, formatUpdateAttemptStatus(context, attempt));
+        showInfoMessage(context, formatUpdateAttemptStatus(attempt));
+      } else if (fallback != null) {
+        showInfoMessage(context, fallback);
       }
     case AddonUpdateRunNoRemoteSource():
       showErrorMessage(

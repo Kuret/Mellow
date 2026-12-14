@@ -32,7 +32,6 @@ import 'package:mellow/features/geckoview/features/contextmenu/presentation/cand
 import 'package:mellow/features/geckoview/features/contextmenu/presentation/candidates/copy_image_location.dart';
 import 'package:mellow/features/geckoview/features/contextmenu/presentation/candidates/copy_link.dart';
 import 'package:mellow/features/geckoview/features/contextmenu/presentation/candidates/copy_link_text.dart';
-import 'package:mellow/features/geckoview/features/contextmenu/presentation/candidates/call_phone_number.dart';
 import 'package:mellow/features/geckoview/features/contextmenu/presentation/candidates/copy_phone_number.dart';
 import 'package:mellow/features/geckoview/features/contextmenu/presentation/candidates/inspect_element.dart';
 import 'package:mellow/features/geckoview/features/contextmenu/presentation/candidates/launch_external.dart';

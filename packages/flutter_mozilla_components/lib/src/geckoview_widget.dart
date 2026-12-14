@@ -63,7 +63,7 @@ class _GeckoViewState extends State<GeckoView> {
     'app.mellow.browser.flutter_mozilla_components/trim_memory',
   );
 
-  static const _visibility = MethodChannel(
+  static const _engineView = MethodChannel(
     'app.mellow.browser.flutter_mozilla_components/engine_view',
   );
 
@@ -206,7 +206,7 @@ class _GeckoViewState extends State<GeckoView> {
   /// being painted, and nothing else would then hide it.
   Future<void> _applyContainerVisibility() async {
     try {
-      await _visibility.invokeMethod<void>(
+      await _engineView.invokeMethod<void>(
         'setEngineViewVisible',
         widget.isPainted,
       );

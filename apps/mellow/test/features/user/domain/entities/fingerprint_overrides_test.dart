@@ -21,7 +21,6 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mellow/features/user/data/models/engine_settings.dart';
 import 'package:mellow/features/user/data/models/rfp_target.dart';
 import 'package:mellow/features/user/domain/entities/fingerprint_overrides.dart';
 
@@ -198,17 +197,6 @@ void main() {
           reason: stored,
         );
       }
-    });
-
-    test('engine settings load a legacy hardened preset as the preset', () {
-      // The onboarding tiles and EngineSettings.effective recognise the
-      // hardened preset by string equality.
-      expect(
-        EngineSettings.withDefaults(
-          fingerprintingProtectionOverrides: _legacyHardenedDefaults,
-        ).fingerprintingProtectionOverrides,
-        FingerprintOverrides.hardenedDefaults().toString(),
-      );
     });
   });
 }

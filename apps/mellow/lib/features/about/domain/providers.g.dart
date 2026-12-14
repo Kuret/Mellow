@@ -48,35 +48,44 @@ final class PackageInfoProvider
 
 String _$packageInfoHash() => r'44d37547139567a5f03c1942c1d62ff1abb07248';
 
-@ProviderFor(geckoVersion)
-final geckoVersionProvider = GeckoVersionProvider._();
+@ProviderFor(geckoComponentVersions)
+final geckoComponentVersionsProvider = GeckoComponentVersionsProvider._();
 
-final class GeckoVersionProvider
-    extends $FunctionalProvider<AsyncValue<String>, String, FutureOr<String>>
-    with $FutureModifier<String>, $FutureProvider<String> {
-  GeckoVersionProvider._()
+final class GeckoComponentVersionsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<GeckoComponentVersions>,
+          GeckoComponentVersions,
+          FutureOr<GeckoComponentVersions>
+        >
+    with
+        $FutureModifier<GeckoComponentVersions>,
+        $FutureProvider<GeckoComponentVersions> {
+  GeckoComponentVersionsProvider._()
     : super(
         from: null,
         argument: null,
-        retry: null,
-        name: r'geckoVersionProvider',
+        retry: _noRetry,
+        name: r'geckoComponentVersionsProvider',
         isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
 
   @override
-  String debugGetCreateSourceHash() => _$geckoVersionHash();
+  String debugGetCreateSourceHash() => _$geckoComponentVersionsHash();
 
   @$internal
   @override
-  $FutureProviderElement<String> $createElement($ProviderPointer pointer) =>
-      $FutureProviderElement(pointer);
+  $FutureProviderElement<GeckoComponentVersions> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
 
   @override
-  FutureOr<String> create(Ref ref) {
-    return geckoVersion(ref);
+  FutureOr<GeckoComponentVersions> create(Ref ref) {
+    return geckoComponentVersions(ref);
   }
 }
 
-String _$geckoVersionHash() => r'1cdaaebc674da967a2765c5bf85a7442425c47ce';
+String _$geckoComponentVersionsHash() =>
+    r'2d9b588604dd2d3a07b7b81851c99da23bdd40d0';
