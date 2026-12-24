@@ -50,16 +50,28 @@ anywhere else, on any other screen, or by anyone else. Treat everything here as 
 Mellow has its own application id (`app.mellow.browser`), so it installs beside WebLibre rather
 than over it and never touches WebLibre's update channel.
 
-APKs are on the [releases page](https://github.com/Kuret/Mellow/releases): arm64 only, Android 8.0+,
-signed with this project's own key. Every release note carries the APK's SHA-256. They are cut by
-hand from a local build (`scripts/release.sh`) rather than by CI, so that every build ever installed
-on a phone carries the same signature — Android refuses to update an app whose signing certificate
-changed.
+The [releases page](https://github.com/Kuret/Mellow/releases) has signed arm64 APKs for Android 8.0
+and later. Each release includes the APK's SHA-256 checksum.
+
+## Releasing
+
+Increase the version name and version code in [`apps/mellow/pubspec.yaml`](apps/mellow/pubspec.yaml),
+for example from `0.3.1+68` to `0.3.2+69`. Pushing the change to `main` starts the
+[Android release workflow](https://github.com/Kuret/Mellow/actions/workflows/release.yml).
+It runs the Flutter tests and builds the arm64 APK without access to the release key.
+
+Review the workflow run and commit in Actions before approving the `android-signing` deployment.
+A separate job signs the APK, checks that the certificate matches the one used for Mellow 0.3.1,
+and publishes the release under a tag such as `mellow-v0.3.2`.
+
+To test the build without signing or publishing, choose **Run workflow** on `main` and leave
+**Sign and publish a new version** unchecked. To retry an unpublished version after a fix,
+check that box. The same `android-signing` approval is required.
 
 ## Building
 
 ```bash
-# Flutter 3.47.3, JDK 17, Android SDK
+# Flutter 3.47.3, JDK 17, Node.js 24, Android SDK
 dart pub global activate melos
 melos bootstrap
 melos run update-assets      # downloads the external data files
