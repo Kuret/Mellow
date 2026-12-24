@@ -143,7 +143,7 @@ jobs:
           apk="mellow-$VERSION-arm64.apk"
           tag="mellow-v$VERSION"
           sha=$(sha256sum "$apk" | cut -d' ' -f1)
-          # A release approved after a manual tag was pushed must not reuse it.
+          # A tag may have been pushed while the APK was building.
           refs=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag" --jq '.[].ref')
           if grep -Fxq "refs/tags/$tag" <<< "$refs"; then
             echo "::error::Tag $tag already exists"

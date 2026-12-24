@@ -55,18 +55,19 @@ and later. Each release includes the APK's SHA-256 checksum.
 
 ## Releasing
 
-Increase the version name and version code in [`apps/mellow/pubspec.yaml`](apps/mellow/pubspec.yaml),
-for example from `0.3.1+68` to `0.3.2+69`. Pushing the change to `main` starts the
+Increase the version name and version code in the `version` field of
+[`apps/mellow/pubspec.yaml`](apps/mellow/pubspec.yaml), for example from `0.3.1+68` to `0.3.2+69`.
+Pushing that change to `main` starts the
 [Android release workflow](https://github.com/Kuret/Mellow/actions/workflows/release.yml).
 It runs the Flutter tests and builds the arm64 APK without access to the release key.
 
-Review the workflow run and commit in Actions before approving the `android-signing` deployment.
-A separate job signs the APK, checks that the certificate matches the one used for Mellow 0.3.1,
-and publishes the release under a tag such as `mellow-v0.3.2`.
+Once the tests and build pass, a separate job automatically signs the APK, checks that the
+certificate matches the one used for Mellow 0.3.1, and publishes the release under a tag such
+as `mellow-v0.3.2`. Only runs on `main` can use the `android-signing` environment.
 
-To test the build without signing or publishing, choose **Run workflow** on `main` and leave
-**Sign and publish a new version** unchecked. To retry an unpublished version after a fix,
-check that box. The same `android-signing` approval is required.
+To test the build without signing or publishing, choose **Run workflow**, select `main`,
+and leave **Sign and publish a new version** unchecked. To retry an unpublished version
+after a fix, run the workflow again and check that box.
 
 ## Building
 
