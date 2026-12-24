@@ -267,6 +267,7 @@ class OpenSharedContentRoute extends GoRouteData with $OpenSharedContentRoute {
   @override
   Page<void> buildPage(BuildContext context, GoRouterState state) {
     return BottomSheetPage(
+      key: state.pageKey,
       builder: (_) => OpenSharedContent(
         sharedUrl: Uri.tryParse(sharedUrl) ?? Uri.parse('about:blank'),
         contextId: contextId,

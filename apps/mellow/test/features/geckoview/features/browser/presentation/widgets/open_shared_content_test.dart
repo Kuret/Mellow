@@ -17,12 +17,15 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_mozilla_components/flutter_mozilla_components.dart'
     show HistoryMetadataKey, Internal, LoadUrlFlags, Source;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:mellow/core/routing/routes.dart';
 import 'package:mellow/features/geckoview/domain/entities/tab_container_selection.dart';
 import 'package:mellow/features/geckoview/domain/repositories/tab.dart';
 import 'package:mellow/features/geckoview/features/browser/presentation/widgets/open_shared_content.dart';
@@ -108,9 +111,8 @@ final _spaces = [
 
 Future<void> _pumpSheet(
   WidgetTester tester,
-  _RecordingTabRepository repository, {
-  Uri? sharedUrl,
-}) async {
+  _RecordingTabRepository repository,
+) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -139,12 +141,11 @@ Future<void> _pumpSheet(
               routes: [
                 GoRoute(
                   path: 'open',
-                  builder: (context, state) => Scaffold(
-                    body: OpenSharedContent(
-                      sharedUrl:
-                          sharedUrl ?? Uri.parse('https://example.com/article'),
-                    ),
-                  ),
+                  pageBuilder: (context, state) => OpenSharedContentRoute(
+                    sharedUrl:
+                        state.uri.queryParameters['url'] ??
+                        'https://example.com/article',
+                  ).buildPage(context, state),
                 ),
               ],
             ),
@@ -158,6 +159,21 @@ Future<void> _pumpSheet(
 }
 
 void main() {
+  testWidgets('a replacement share opens only the latest link and dismisses', (
+    tester,
+  ) async {
+    final repository = _RecordingTabRepository();
+    await _pumpSheet(tester, repository);
+    final router = GoRouter.of(tester.element(find.byType(OpenSharedContent)));
+    unawaited(router.pushReplacement('/open?url=https://example.com/next'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('open-shared-space-space-1')));
+    await tester.pumpAndSettle();
+    expect(repository.added.single.url, Uri.parse('https://example.com/next'));
+    expect(find.byType(OpenSharedContent), findsNothing);
+  });
+
   testWidgets('lists every space in order, with private last', (tester) async {
     await _pumpSheet(tester, _RecordingTabRepository());
 
