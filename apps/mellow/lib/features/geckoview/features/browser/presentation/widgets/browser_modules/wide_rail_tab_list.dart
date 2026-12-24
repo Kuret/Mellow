@@ -18,6 +18,7 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
@@ -33,17 +34,18 @@ import 'package:mellow/features/geckoview/features/browser/domain/entities/tab_p
 import 'package:mellow/features/geckoview/features/browser/domain/providers.dart';
 import 'package:mellow/features/geckoview/features/browser/presentation/utils/close_tab_helper.dart';
 import 'package:mellow/features/geckoview/features/browser/presentation/widgets/browser_modules/quick_tab_switcher_chip.dart';
-import 'package:mellow/features/geckoview/features/browser/presentation/widgets/cold_tab_badge.dart';
 import 'package:mellow/features/geckoview/features/browser/presentation/widgets/tab_icon.dart';
-import 'package:mellow/features/geckoview/features/browser/presentation/widgets/tab_view/compact_tab_row.dart';
 import 'package:mellow/features/geckoview/features/tabs/data/entities/tab_entity.dart';
 import 'package:mellow/features/geckoview/features/tabs/data/entities/tab_shelf.dart';
+import 'package:mellow/features/geckoview/features/tabs/data/models/space_data.dart';
+import 'package:mellow/features/geckoview/features/tabs/domain/providers.dart';
 import 'package:mellow/features/geckoview/features/tabs/domain/providers/selected_space.dart';
 import 'package:mellow/features/geckoview/features/tabs/domain/repositories/folder.dart';
+import 'package:mellow/features/geckoview/features/tabs/presentation/widgets/browser_quick_menu.dart';
 import 'package:mellow/features/geckoview/features/tabs/presentation/widgets/essentials_grid.dart';
+import 'package:mellow/features/geckoview/features/tabs/presentation/widgets/space_icon.dart';
 import 'package:mellow/features/user/data/models/general_settings.dart';
 import 'package:mellow/presentation/hooks/scroll_to_active_chip.dart';
-import 'package:mellow/presentation/widgets/inline_count_badge.dart';
 
 /// The selected space's three shelves (PLAN §6.4) as full-width rows on the
 /// wide vertical rail: the Essentials icon grid, pinned above the scrolling
@@ -55,8 +57,7 @@ import 'package:mellow/presentation/widgets/inline_count_badge.dart';
 /// the active tab in view.
 ///
 /// Reordering is left to the tab tray, which already has the drag targets;
-/// the rail only switches, closes (per [TabChipCloseButtonMode]) and offers
-/// the long-press tab menu.
+/// the rail opens, switches and closes tabs and offers the long-press menu.
 class WideRailTabList extends HookConsumerWidget {
   const WideRailTabList({super.key, this.spaceUuid});
 
@@ -78,8 +79,6 @@ class WideRailTabList extends HookConsumerWidget {
           ),
         )
         .value;
-    final hasEssentials =
-        (watchEssentialShelfTabIds(ref) ?? const <String>[]).isNotEmpty;
 
     // The shared order leads with the pinned section — root pinned tabs and
     // folders with their contents — and its first root normal tab opens the
@@ -105,10 +104,15 @@ class WideRailTabList extends HookConsumerWidget {
           section.add(_RailTabEntry(item));
       }
     }
+    // During a space swipe the outgoing list still belongs to its own space.
+    final space = ref
+        .watch(watchSpacesProvider)
+        .value
+        ?.firstWhereOrNull((space) => space.uuid == selectedSpaceUuid);
     final entries = <_RailEntry>[
-      if (pinned.isNotEmpty) const _RailLabelEntry('Pinned'),
+      if (space != null) _RailSpaceEntry(space),
       ...pinned,
-      if (pinned.isNotEmpty || hasEssentials) const _RailLabelEntry('Tabs'),
+      const _RailNewTabEntry(),
       ...normal,
     ];
 
@@ -172,7 +176,13 @@ class WideRailTabList extends HookConsumerWidget {
         itemBuilder: (context, index) {
           final entry = entries[index];
           final child = switch (entry) {
-            _RailLabelEntry(:final label) => ShelfSectionHeader(title: label),
+            _RailSpaceEntry(:final space) => WideRailSpaceHeading(
+              name: space.name,
+              icon: space.icon,
+            ),
+            _RailNewTabEntry() => WideRailNewTabRow(
+              onTap: () => openNewTabFromQuickMenu(context, ref),
+            ),
             _RailFolderEntry(:final folder) => WideRailFolderRow(
               folder: folder,
               onToggle: guardFolderToggle,
@@ -194,22 +204,18 @@ class WideRailTabList extends HookConsumerWidget {
       ),
     );
 
-    // The Essentials strip is pinned: it sits in its own slot above the
-    // scrolling list — Zen keeps it at the top of the sidebar (PLAN §6.4) —
-    // and the "Pinned" and "Tabs" labels scroll with their rows.
-    if (!hasEssentials) {
-      return list;
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const EssentialsGrid(
-          showHeader: false,
-          tileSize: 40,
-          padding: EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        ),
-        Expanded(child: list),
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Leave room for the list when the phone turns sideways.
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: constraints.maxHeight * 0.4),
+            child: const EssentialsGrid.rail(),
+          ),
+          Expanded(child: list),
+        ],
+      ),
     );
   }
 }
@@ -220,13 +226,19 @@ sealed class _RailEntry {
   String get id;
 }
 
-class _RailLabelEntry extends _RailEntry {
-  final String label;
-
-  const _RailLabelEntry(this.label);
+class _RailSpaceEntry extends _RailEntry {
+  const _RailSpaceEntry(this.space);
+  final SpaceData space;
 
   @override
-  String get id => 'label-$label';
+  String get id => 'space-${space.uuid}';
+}
+
+class _RailNewTabEntry extends _RailEntry {
+  const _RailNewTabEntry();
+
+  @override
+  String get id => 'new-tab';
 }
 
 class _RailFolderEntry extends _RailEntry {
@@ -247,10 +259,6 @@ class _RailTabEntry extends _RailEntry {
   String get id => 'tab-${item.tabId}';
 }
 
-/// One tab row of the rail: the tray's [CompactTabRow] for a root pinned
-/// tab, [WideRailTabRow] (indented by folder depth) for everything else —
-/// folder members included. Both switch on tap, close per [closeButtonMode]
-/// and carry the long-press tab menu.
 class _RailTabRow extends ConsumerWidget {
   final TabListTabItem item;
   final String? spaceUuid;
@@ -281,29 +289,18 @@ class _RailTabRow extends ConsumerWidget {
       unawaited(closeTabWithConfirmationAndUndo(context, ref, tabId));
     }
 
-    final depth = item.depth;
-
-    final row = item.shelf == TabShelf.pinned && depth == 0
-        ? CompactTabRow(
-            tabId: tabId,
-            isActive: isActive,
-            onTap: () => unawaited(select()),
-            onClose: canClose ? close : null,
-          )
-        : WideRailTabRow(
-            tabId: tabId,
-            spaceUuid: spaceUuid,
-            isActive: isActive,
-            depth: depth,
-            onTap: () => unawaited(select()),
-            onClose: canClose ? close : null,
-          );
-
     return wrapQuickTabSwitcherChipWithMenu(
       itemId: tabId,
       enabled: presence != TabPresence.restoring,
       enablePinTab: true,
-      child: row,
+      child: WideRailTabRow(
+        tabId: tabId,
+        spaceUuid: spaceUuid,
+        isActive: isActive,
+        depth: item.depth,
+        onTap: () => unawaited(select()),
+        onClose: canClose ? close : null,
+      ),
     );
   }
 }
@@ -359,10 +356,7 @@ class WideRailTabRow extends ConsumerWidget {
   }
 }
 
-/// Provider-free rendering of a [WideRailTabRow]: favicon, one line of
-/// title, an optional child-count badge and close button. The active row is
-/// filled with the secondary container color; a cold row is dimmed behind
-/// the [ColdTabBadge].
+/// The pinned and ordinary rows share the same alignment and selection.
 class WideRailTabRowView extends StatelessWidget {
   final Widget icon;
   final String title;
@@ -383,83 +377,94 @@ class WideRailTabRowView extends StatelessWidget {
     this.onClose,
   });
 
-  static const height = 40.0;
-  static const iconSize = 20.0;
-
-  /// Left inset per nesting level.
-  static const indentPerLevel = 16.0;
+  static const height = 44.0;
+  static const iconSize = 18.0;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    final leading = isCold ? ColdTabBadge(size: iconSize, child: icon) : icon;
-
-    const radius = BorderRadius.all(Radius.circular(10));
-    Widget row = Container(
-      height: height,
-      margin: EdgeInsets.fromLTRB(4 + indentPerLevel * depth, 1, 4, 1),
-      decoration: BoxDecoration(
-        color: isActive ? scheme.secondaryContainer : Colors.transparent,
-        borderRadius: radius,
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: radius,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          borderRadius: radius,
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.only(left: 8),
-            child: Row(
-              children: [
-                leading,
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.bodyMedium?.copyWith(
-                      color: isActive
-                          ? scheme.onSecondaryContainer
-                          : scheme.onSurface,
-                      fontWeight: isActive ? FontWeight.w600 : null,
-                    ),
-                  ),
+    return Semantics(
+      selected: isActive,
+      value: isCold ? 'Cold tab' : null,
+      child: _RailRow(
+        leading: icon,
+        title: title,
+        depth: depth,
+        active: isActive,
+        foreground: isActive
+            ? scheme.onSurface
+            : scheme.onSurface.withValues(alpha: isCold ? 0.67 : 0.8),
+        onTap: onTap,
+        trailing: onClose == null
+            ? null
+            : IconButton(
+                onPressed: onClose,
+                visualDensity: VisualDensity.compact,
+                tooltip: 'Close tab',
+                icon: Icon(
+                  Icons.close,
+                  size: 17,
+                  color: scheme.onSurfaceVariant,
                 ),
-                if (onClose != null)
-                  IconButton(
-                    onPressed: onClose,
-                    visualDensity: VisualDensity.compact,
-                    tooltip: 'Close tab',
-                    icon: Icon(
-                      Icons.close,
-                      size: 18,
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  )
-                else
-                  const SizedBox(width: 8),
-              ],
-            ),
-          ),
-        ),
+              ),
       ),
     );
-
-    if (isCold) {
-      row = Opacity(opacity: ColdTabBadge.opacity, child: row);
-    }
-
-    return row;
   }
 }
 
-/// Folder header row on the wide rail: icon, name, child count and the
-/// collapse toggle, indented by folder depth. Its members follow it in the
-/// list one level deeper. Tap and the toggle both collapse or expand.
+class WideRailSpaceHeading extends StatelessWidget {
+  const WideRailSpaceHeading({super.key, required this.name, this.icon});
+
+  final String name;
+  final String? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      header: true,
+      child: _RailRow(
+        leading: SpaceIcon(
+          icon: icon,
+          size: 16,
+          color: scheme.onSurfaceVariant,
+        ),
+        title: name.isEmpty ? 'Space' : name,
+        foreground: scheme.onSurfaceVariant,
+        style: Theme.of(context).textTheme.labelLarge,
+      ),
+    );
+  }
+}
+
+class WideRailNewTabRow extends StatelessWidget {
+  const WideRailNewTabRow({super.key, this.onTap});
+
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      children: [
+        Divider(
+          height: 13,
+          thickness: 1,
+          indent: 10,
+          endIndent: 10,
+          color: scheme.outlineVariant,
+        ),
+        _RailRow(
+          leading: const Icon(Icons.add, size: 18),
+          title: 'New Tab',
+          foreground: scheme.onSurfaceVariant,
+          onTap: onTap,
+        ),
+      ],
+    );
+  }
+}
+
 class WideRailFolderRow extends ConsumerWidget {
   final TabListFolderItem folder;
 
@@ -472,7 +477,6 @@ class WideRailFolderRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
 
     void toggleCollapsed() {
       onToggle?.call();
@@ -483,57 +487,112 @@ class WideRailFolderRow extends ConsumerWidget {
       );
     }
 
-    return SizedBox(
-      height: WideRailTabRowView.height,
-      child: InkWell(
+    return Semantics(
+      expanded: !folder.isCollapsed,
+      value: folder.childCount.toString(),
+      child: _RailRow(
+        leading: Icon(
+          folder.isCollapsed
+              ? MdiIcons.folderOutline
+              : MdiIcons.folderOpenOutline,
+          size: 21,
+        ),
+        title: folder.name.isEmpty ? 'Folder' : folder.name,
+        depth: folder.depth,
+        foreground: scheme.onSurface.withValues(alpha: 0.8),
+        style: Theme.of(
+          context,
+        ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500),
         onTap: toggleCollapsed,
+      ),
+    );
+  }
+}
+
+/// Keep the icon and text columns aligned across the whole space. Deep folders
+/// still need room for the favicon, title and close target on a narrow phone.
+class _RailRow extends StatelessWidget {
+  const _RailRow({
+    required this.leading,
+    required this.title,
+    required this.foreground,
+    this.style,
+    this.depth = 0,
+    this.active = false,
+    this.onTap,
+    this.trailing,
+  });
+
+  final Widget leading;
+  final String title;
+  final Color foreground;
+  final TextStyle? style;
+  final int depth;
+  final bool active;
+  final VoidCallback? onTap;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    const radius = BorderRadius.all(Radius.circular(8));
+    final row = Material(
+      color: active
+          ? theme.colorScheme.onSurface.withValues(alpha: 0.14)
+          : Colors.transparent,
+      borderRadius: radius,
+      child: InkWell(
+        borderRadius: radius,
+        onTap: onTap,
         child: Padding(
-          padding: EdgeInsets.only(
-            left: 12 + WideRailTabRowView.indentPerLevel * folder.depth,
-            right: 4,
-          ),
+          padding: const EdgeInsetsDirectional.only(start: 8),
           child: Row(
             children: [
-              Icon(
-                folder.isCollapsed
-                    ? MdiIcons.folderOutline
-                    : MdiIcons.folderOpenOutline,
-                size: WideRailTabRowView.iconSize,
-                color: scheme.onSurfaceVariant,
+              IconTheme.merge(
+                data: IconThemeData(color: foreground),
+                child: SizedBox.square(
+                  dimension: 22,
+                  child: Center(child: leading),
+                ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  folder.name.isEmpty ? 'Folder' : folder.name,
+                  title,
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
+                  softWrap: false,
+                  overflow: TextOverflow.fade,
+                  style: (style ?? theme.textTheme.bodyMedium)?.copyWith(
+                    color: foreground,
+                    letterSpacing: 0,
                   ),
                 ),
               ),
-              if (folder.childCount > 0) ...[
-                const SizedBox(width: 6),
-                InlineCountBadge(
-                  count: folder.childCount,
-                  backgroundColor: scheme.secondaryContainer,
-                  foregroundColor: scheme.onSecondaryContainer,
-                ),
-              ],
-              IconButton(
-                onPressed: toggleCollapsed,
-                visualDensity: VisualDensity.compact,
-                tooltip: folder.isCollapsed ? 'Expand' : 'Collapse',
-                icon: Icon(
-                  folder.isCollapsed
-                      ? Icons.keyboard_arrow_down_rounded
-                      : Icons.keyboard_arrow_up_rounded,
-                  size: 20,
-                ),
-              ),
+              trailing ?? const SizedBox(width: 8),
             ],
           ),
         ),
+      ),
+    );
+
+    return SizedBox(
+      height: WideRailTabRowView.height,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        child: depth == 0
+            ? row
+            : LayoutBuilder(
+                builder: (context, constraints) {
+                  final inset = math.min(
+                    depth * 16.0,
+                    math.max(0.0, constraints.maxWidth - 112),
+                  );
+                  return Padding(
+                    padding: EdgeInsetsDirectional.only(start: inset),
+                    child: row,
+                  );
+                },
+              ),
       ),
     );
   }

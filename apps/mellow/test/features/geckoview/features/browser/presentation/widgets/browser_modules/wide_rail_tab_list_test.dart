@@ -141,6 +141,8 @@ Future<void> _pumpRail(
   WidgetTester tester, {
   required TabDatabase db,
   String? selectedTabId,
+  double width = 200,
+  double height = 400,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -174,14 +176,14 @@ Future<void> _pumpRail(
         ),
         tabListProvider.overrideWith(_EmptyTabList.new),
       ],
-      child: const MaterialApp(
+      child: MaterialApp(
         home: Scaffold(
           body: Align(
             alignment: Alignment.topLeft,
             child: SizedBox(
-              width: 200,
-              height: 400,
-              child: WideRailTabList(spaceUuid: 'space-1'),
+              width: width,
+              height: height,
+              child: const WideRailTabList(spaceUuid: 'space-1'),
             ),
           ),
         ),
@@ -217,14 +219,13 @@ void main() {
     expect(essentials, findsOneWidget);
     expect(find.byType(EssentialTile), findsNWidgets(2));
 
-    // Essentials above the scrolling list, which opens with the "Pinned"
-    // label and the pinned rows.
+    // The space name and pinned rows scroll together below Essentials.
     final list = find.byType(ListView);
     expect(list, findsOneWidget);
     final essentialsRect = tester.getRect(essentials);
     expect(essentialsRect.bottom, lessThanOrEqualTo(tester.getRect(list).top));
     expect(
-      tester.getTopLeft(find.text('Pinned')).dy,
+      tester.getTopLeft(find.text('Work')).dy,
       greaterThan(essentialsRect.bottom),
     );
     final firstPinnedRow = find.byKey(const ValueKey('tab-pin-0'));
@@ -236,10 +237,85 @@ void main() {
 
     // The rows moved, the strip did not.
     expect(tester.getTopLeft(firstPinnedRow).dy, lessThan(pinnedRowBefore));
-    expect(tester.getTopLeft(find.text('Tabs')).dy, greaterThan(0));
+    expect(tester.getTopLeft(find.text('New Tab')).dy, greaterThan(0));
     expect(tester.getRect(essentials), essentialsRect);
 
     await _disposeTree(tester);
+  });
+
+  for (final width in [minRailWidth, defaultRailWidth, maxRailWidth]) {
+    testWidgets('balances five Essentials in two rows at ${width}dp', (
+      tester,
+    ) async {
+      final db = await _seed(essentials: 5, pinned: 1, normal: 1, folder: true);
+      addTearDown(db.close);
+      await _pumpRail(tester, db: db, width: width, selectedTabId: 'pin-0');
+
+      final tiles = tester.widgetList<EssentialTile>(
+        find.byType(EssentialTile),
+      );
+      final rects = tiles
+          .map((tile) => tester.getRect(find.byWidget(tile)))
+          .toList();
+      expect(rects, hasLength(5));
+      expect(rects[0].top, rects[2].top);
+      expect(rects[3].top, greaterThan(rects[0].bottom));
+      expect(rects[3].left, rects[0].left);
+      expect(rects[4].left, rects[1].left);
+      expect(rects[0].width, greaterThanOrEqualTo(44));
+      expect(rects[2].right, closeTo(width - 8, 0.01));
+
+      final labels = ['Work', 'pin-0', 'Folder', 'New Tab', 'tab-0'];
+      final positions = labels.map(
+        (label) => tester.getTopLeft(find.text(label)).dx,
+      );
+      expect(positions.toSet(), hasLength(1));
+      final rows = tester.widgetList<WideRailTabRowView>(
+        find.byType(WideRailTabRowView),
+      );
+      expect(rows.singleWhere((row) => row.isActive).title, 'pin-0');
+      await _disposeTree(tester);
+    });
+  }
+
+  testWidgets('a short rail leaves room for tabs below a scrollable shelf', (
+    tester,
+  ) async {
+    final db = await _seed(essentials: 12);
+    addTearDown(db.close);
+    await _pumpRail(tester, db: db, width: minRailWidth, height: 150);
+    final list = tester.getRect(find.byType(ListView));
+    expect(list.height, greaterThanOrEqualTo(90));
+    await tester.drag(find.byType(EssentialsGrid), const Offset(0, -180));
+    await tester.pumpAndSettle();
+    expect(find.byType(EssentialTile).last.hitTestable(), findsOneWidget);
+    expect(tester.getRect(find.byType(ListView)), list);
+    await _disposeTree(tester);
+  });
+
+  testWidgets('deeply nested tabs keep a readable title and close target', (
+    tester,
+  ) async {
+    var closed = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Align(
+          child: SizedBox(
+            width: minRailWidth,
+            child: WideRailTabRowView(
+              icon: const Icon(Icons.public),
+              title: 'Nested',
+              depth: 12,
+              isActive: true,
+              onClose: () => closed = true,
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(tester.getSize(find.text('Nested')).width, greaterThan(24));
+    await tester.tap(find.byTooltip('Close tab'));
+    expect(closed, isTrue);
   });
 
   testWidgets('expanding a folder leaves the scroll position alone', (

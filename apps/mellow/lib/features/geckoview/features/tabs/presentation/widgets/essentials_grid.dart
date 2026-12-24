@@ -102,14 +102,14 @@ class EssentialsGrid extends ConsumerWidget {
   /// Called after a tap selected a tab (the tray closes itself with this).
   final VoidCallback? onSelected;
 
-  /// Edge length of one cell. A hard cap, not a minimum: a cell never grows
-  /// past it, however wide the surface the strip is pinned to.
+  /// Maximum edge of a square tray cell, or height of a wide rail tile.
   final double tileSize;
 
   final EdgeInsetsGeometry padding;
 
   /// Whether to draw the "Essentials" section header above the grid.
   final bool showHeader;
+  final bool _rail;
 
   /// The box the grid scrolls inside, capped at [essentialsMaxRows] rows.
   static const viewportKey = ValueKey('essentials-grid-viewport');
@@ -120,7 +120,14 @@ class EssentialsGrid extends ConsumerWidget {
     this.tileSize = 52,
     this.padding = const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
     this.showHeader = true,
-  });
+  }) : _rail = false;
+
+  const EssentialsGrid.rail({super.key})
+    : _rail = true,
+      onSelected = null,
+      tileSize = 44,
+      padding = const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      showHeader = false;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -129,76 +136,90 @@ class EssentialsGrid extends ConsumerWidget {
       return const SizedBox.shrink();
     }
 
+    final grid = LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : tileSize * essentialsMaxColumns;
+        final spacing = _rail ? 6.0 : 4.0;
+        // Balance five shortcuts as 3 + 2. Keep the final row aligned
+        // with the first, even when there are only one or two icons.
+        final maxColumns = switch (tabIds.length) {
+          <= 3 || 5 || 6 => 3,
+          _ => 4,
+        };
+        final columns = _rail
+            ? ((width + spacing) / (tileSize + spacing)).floor().clamp(
+                1,
+                maxColumns,
+              )
+            : (width / tileSize).floor().clamp(1, essentialsMaxColumns);
+        final cellWidth = (width - spacing * (columns - 1)) / columns;
+        final cellHeight = _rail ? tileSize : math.min(tileSize, cellWidth);
+        final rows = (tabIds.length / columns).ceil();
+        final visibleRows = math.min(rows, essentialsMaxRows);
+        return SizedBox(
+          key: viewportKey,
+          height: visibleRows * cellHeight + (visibleRows - 1) * spacing,
+          child: SingleChildScrollView(
+            physics: _rail || rows > visibleRows
+                ? const ClampingScrollPhysics()
+                : const NeverScrollableScrollPhysics(),
+            child: SizedBox(
+              width: _rail
+                  ? width
+                  : columns * cellHeight + (columns - 1) * spacing,
+              child: GridView.count(
+                crossAxisCount: columns,
+                childAspectRatio: _rail ? cellWidth / cellHeight : 1,
+                shrinkWrap: true,
+                padding: EdgeInsets.zero,
+                physics: const NeverScrollableScrollPhysics(),
+                mainAxisSpacing: spacing,
+                crossAxisSpacing: spacing,
+                children: [
+                  for (final tabId in tabIds)
+                    EssentialTile(
+                      key: ValueKey('essential-$tabId'),
+                      tabId: tabId,
+                      onSelected: onSelected,
+                      rail: _rail,
+                    ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
     return Padding(
       padding: padding,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (showHeader) const ShelfSectionHeader(title: 'Essentials'),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final width = constraints.maxWidth.isFinite
-                  ? constraints.maxWidth
-                  : tileSize * essentialsMaxColumns;
-              final columns = (width / tileSize).floor().clamp(
-                1,
-                essentialsMaxColumns,
-              );
-              const spacing = 4.0;
-              // Square cells, so one row is as tall as a cell is wide — and
-              // never wider than [tileSize]. Letting them stretch to fill the
-              // surface turned the strip into a row of big squares next to
-              // the much shorter rows it is pinned above.
-              final cellExtent = math.min(
-                tileSize,
-                (width - spacing * (columns - 1)) / columns,
-              );
-              final rows = (tabIds.length / columns).ceil();
-              final visibleRows = math.min(rows, essentialsMaxRows);
-              return SizedBox(
-                key: viewportKey,
-                height: visibleRows * cellExtent + (visibleRows - 1) * spacing,
-                child: SingleChildScrollView(
-                  physics: rows > visibleRows
-                      ? const ClampingScrollPhysics()
-                      : const NeverScrollableScrollPhysics(),
-                  child: SizedBox(
-                    width: columns * cellExtent + (columns - 1) * spacing,
-                    child: GridView.count(
-                      crossAxisCount: columns,
-                      shrinkWrap: true,
-                      padding: EdgeInsets.zero,
-                      physics: const NeverScrollableScrollPhysics(),
-                      mainAxisSpacing: spacing,
-                      crossAxisSpacing: spacing,
-                      children: [
-                        for (final tabId in tabIds)
-                          EssentialTile(
-                            key: ValueKey('essential-$tabId'),
-                            tabId: tabId,
-                            onSelected: onSelected,
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-        ],
-      ),
+      child: showHeader
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const ShelfSectionHeader(title: 'Essentials'),
+                grid,
+              ],
+            )
+          : grid,
     );
   }
 }
 
-/// One cell of the [EssentialsGrid]: the favicon on a tonal square, with the
-/// active tab outlined and a cold tab dimmed behind the [ColdTabBadge].
+/// One favicon tile. Only the tray draws a [ColdTabBadge] over the icon.
 class EssentialTile extends ConsumerWidget {
   final String tabId;
   final VoidCallback? onSelected;
+  final bool rail;
 
-  const EssentialTile({super.key, required this.tabId, this.onSelected});
+  const EssentialTile({
+    super.key,
+    required this.tabId,
+    this.onSelected,
+    this.rail = false,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -215,23 +236,32 @@ class EssentialTile extends ConsumerWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final iconSize = math.max(
-          16.0,
-          math.min(constraints.maxWidth, constraints.maxHeight) * 0.5,
-        );
+        final iconSize = rail
+            ? 20.0
+            : math.max(
+                16.0,
+                math.min(constraints.maxWidth, constraints.maxHeight) * 0.5,
+              );
         final icon = TabIcon(tabState: tabState, iconSize: iconSize);
+        final radius = BorderRadius.circular(rail ? 8 : 12);
         final cell = Container(
           decoration: BoxDecoration(
-            color: isActive
+            color: rail
+                ? scheme.onSurface.withValues(alpha: isActive ? 0.19 : 0.1)
+                : isActive
                 ? scheme.primaryContainer
                 : scheme.surfaceContainerHigh,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: radius,
             border: isActive
-                ? Border.all(color: scheme.primary, width: 2)
+                ? rail
+                      ? Border.all(
+                          color: scheme.onSurface.withValues(alpha: 0.3),
+                        )
+                      : Border.all(color: scheme.primary, width: 2)
                 : null,
           ),
           alignment: Alignment.center,
-          child: presence == TabPresence.cold
+          child: !rail && presence == TabPresence.cold
               ? Opacity(
                   opacity: ColdTabBadge.opacity,
                   child: ColdTabBadge(size: iconSize, child: icon),
@@ -251,7 +281,7 @@ class EssentialTile extends ConsumerWidget {
             enableCloseTab: true,
             builder: (context, controller, child) {
               return InkWell(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: radius,
                 onTap: () async {
                   onSelected?.call();
                   await ref
@@ -267,7 +297,13 @@ class EssentialTile extends ConsumerWidget {
                           controller.open();
                         }
                       },
-                child: cell,
+                child: rail
+                    ? Semantics(
+                        selected: isActive,
+                        value: presence == TabPresence.cold ? 'Cold tab' : null,
+                        child: cell,
+                      )
+                    : cell,
               );
             },
           ),

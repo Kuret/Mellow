@@ -566,7 +566,9 @@ void main() {
       await _disposeTree(tester);
     });
 
-    testWidgets('a folder alone puts up the Pinned header', (tester) async {
+    testWidgets('the space and New Tab frame a folder without root pins', (
+      tester,
+    ) async {
       final db = await _memoryDatabaseWithTabs(
         [(id: 'tab-1', title: 'Member'), (id: 'tab-2', title: 'Loose')],
         folderId: 'folder-1',
@@ -590,16 +592,14 @@ void main() {
       );
       await _settle(tester);
 
-      // No root pinned tab, but the folder lives in the pinned section: its
-      // header, the folder row and its member come before the main list.
-      expect(find.text('Pinned'), findsOneWidget);
-      expect(find.text('Tabs'), findsOneWidget);
-      final pinnedY = tester.getTopLeft(find.text('Pinned')).dy;
+      expect(find.text('Pinned'), findsNothing);
+      expect(find.text('Tabs'), findsNothing);
+      final spaceY = tester.getTopLeft(find.text('Space')).dy;
       final folderY = tester.getTopLeft(find.text('Folder')).dy;
       final memberY = tester.getTopLeft(find.text('Member')).dy;
-      final tabsY = tester.getTopLeft(find.text('Tabs')).dy;
+      final tabsY = tester.getTopLeft(find.text('New Tab')).dy;
       final looseY = tester.getTopLeft(find.text('Loose')).dy;
-      expect(pinnedY, lessThan(folderY));
+      expect(spaceY, lessThan(folderY));
       expect(folderY, lessThan(memberY));
       expect(memberY, lessThan(tabsY));
       expect(tabsY, lessThan(looseY));
