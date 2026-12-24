@@ -313,12 +313,14 @@ class TabBarPreviewCard extends StatelessWidget {
       child: WideRailLayout(
         backgroundColor: chromeColor,
         urlRow: WideRailUrlRow(
-          title: title(),
+          title: _CompactPreviewTitle(tabState: previewTabState, isRail: true),
           collapsed: const Icon(Icons.search),
         ),
         tabs: ListView(
           padding: const EdgeInsets.symmetric(vertical: 4.0),
           children: [
+            const WideRailSpaceHeading(name: 'Work'),
+            const WideRailNewTabRow(),
             WideRailTabRowView(
               icon: const Icon(MdiIcons.web, size: WideRailTabRowView.iconSize),
               title: 'News',
@@ -330,7 +332,6 @@ class TabBarPreviewCard extends StatelessWidget {
               icon: const Icon(MdiIcons.web, size: WideRailTabRowView.iconSize),
               title: 'Docs',
               isActive: false,
-              depth: 1,
               onTap: () {},
               onClose: closeMode.showsFor(isActive: false) ? () {} : null,
             ),
@@ -566,13 +567,16 @@ class _CompactBarPreview extends StatelessWidget {
 }
 
 class _CompactPreviewTitle extends StatelessWidget {
-  const _CompactPreviewTitle({required this.tabState});
+  const _CompactPreviewTitle({required this.tabState, this.isRail = false});
+
+  final bool isRail;
 
   final TabState tabState;
 
   @override
   Widget build(BuildContext context) {
     return CompactAppBarTitleView(
+      isRail: isRail,
       tabState: tabState,
       isTabTunneled: false,
       siteSettingsBadgeState: SiteSettingsBadgeState.hidden,

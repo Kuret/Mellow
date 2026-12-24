@@ -34,6 +34,8 @@ import 'package:mellow/features/geckoview/domain/providers/tab_list.dart';
 import 'package:mellow/features/geckoview/domain/providers/tab_state.dart';
 import 'package:mellow/features/geckoview/features/browser/domain/entities/tab_view_filter_options.dart';
 import 'package:mellow/features/geckoview/features/browser/presentation/controllers/tab_view_controllers.dart';
+import 'package:mellow/features/geckoview/features/browser/presentation/providers/site_settings_badge_provider.dart';
+import 'package:mellow/features/geckoview/features/browser/presentation/widgets/browser_modules/app_bar_title.dart';
 import 'package:mellow/features/geckoview/features/browser/presentation/widgets/browser_modules/wide_rail_layout.dart';
 import 'package:mellow/features/geckoview/features/browser/presentation/widgets/browser_modules/wide_rail_tab_list.dart';
 import 'package:mellow/features/geckoview/features/tabs/data/database/database.dart';
@@ -479,6 +481,38 @@ void main() {
       expect(find.byKey(WideRailLayout.toolbarKey), findsNothing);
       expect(find.byKey(WideRailLayout.tabsKey), findsOneWidget);
       expect(find.byKey(WideRailLayout.spacesKey), findsOneWidget);
+    });
+
+    testWidgets('the rail shows the host and port with both address actions', (
+      tester,
+    ) async {
+      var taps = 0;
+      var longPresses = 0;
+      final url = Uri.parse('https://user@example.com:8443/path?q=1');
+      await tester.pumpWidget(
+        _railBox(
+          railWidth: 260,
+          viewportWidth: 900,
+          child: WideRailUrlRow(
+            title: CompactAppBarTitleView(
+              isRail: true,
+              tabState: TabState.$default('tab').copyWith(url: url),
+              isTabTunneled: false,
+              siteSettingsBadgeState: SiteSettingsBadgeState.hidden,
+              onSiteSettingsTap: () => longPresses++,
+              onTitleTap: () => taps++,
+            ),
+          ),
+        ),
+      );
+      final host = find.text('example.com:8443');
+      expect(host, findsOneWidget);
+      expect(find.textContaining('path'), findsNothing);
+      await tester.tap(host);
+      await tester.longPress(host);
+      expect(taps, 1);
+      expect(longPresses, 1);
+      await tester.pumpAndSettle();
     });
 
     testWidgets('collapses the URL row to the icon button on a narrow rail', (

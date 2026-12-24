@@ -471,6 +471,7 @@ class BrowserTabBar extends HookConsumerWidget {
       // the selected space's shelves filling the height, the toolbar buttons
       // above the space switcher at the foot.
       final uprightTitle = CompactAppBarTitle(
+        isRail: true,
         containerColor: effectiveContainerColor,
       );
       return WideRailLayout(

@@ -40,15 +40,21 @@ import 'package:mellow/presentation/widgets/qr_scanner_button.dart';
 import 'package:mellow/presentation/widgets/speech_to_text_button.dart';
 import 'package:mellow/presentation/widgets/uri_breadcrumb.dart';
 
+Color _addressColor(ThemeData theme, bool isRail) => isRail
+    ? theme.colorScheme.onSurface.withValues(alpha: 0.13)
+    : theme.colorScheme.surfaceContainerHighest;
+
 class CompactAppBarTitle extends ConsumerWidget {
   const CompactAppBarTitle({
     super.key,
     this.containerColor,
     this.useCustomColor = false,
+    this.isRail = false,
   });
 
   final Color? containerColor;
   final bool useCustomColor;
+  final bool isRail;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -64,6 +70,7 @@ class CompactAppBarTitle extends ConsumerWidget {
 
     if (tabState == null) {
       return _EmptyAppBarAddressField(
+        isRail: isRail,
         tabType: selectedTabType ?? TabType.regular,
         // The tools turn this field from "no page loaded" into the home
         // surface's search entry, which is only what it is when the pill has
@@ -77,6 +84,7 @@ class CompactAppBarTitle extends ConsumerWidget {
     }
 
     return CompactAppBarTitleView(
+      isRail: isRail,
       tabState: tabState,
       isTabTunneled:
           isTabTuneledAsync.hasValue && isTabTuneledAsync.value == true,
@@ -109,6 +117,7 @@ class CompactAppBarTitleView extends StatelessWidget {
     required this.onTitleTap,
     this.containerColor,
     this.useCustomColor = false,
+    this.isRail = false,
   });
 
   final TabState tabState;
@@ -118,6 +127,7 @@ class CompactAppBarTitleView extends StatelessWidget {
   final VoidCallback onTitleTap;
   final Color? containerColor;
   final bool useCustomColor;
+  final bool isRail;
 
   @override
   Widget build(BuildContext context) {
@@ -140,18 +150,23 @@ class CompactAppBarTitleView extends StatelessWidget {
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
               curve: Curves.easeInOut,
-              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+              padding: EdgeInsets.symmetric(
+                vertical: isRail ? 10 : 8,
+                horizontal: 12,
+              ),
               decoration: BoxDecoration(
                 color: containerColor != null
                     ? containerPalette!.surfaceColor
-                    : theme.colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(24),
+                    : _addressColor(theme, isRail),
+                borderRadius: BorderRadius.circular(isRail ? 8 : 24),
                 border: containerPalette != null
                     ? Border.all(color: containerPalette.outlineColor)
                     : null,
               ),
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisAlignment: isRail
+                    ? MainAxisAlignment.start
+                    : MainAxisAlignment.center,
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (tabState.tabMode is PrivateTabMode) ...[
@@ -191,29 +206,47 @@ class CompactAppBarTitleView extends StatelessWidget {
                       ),
                     ),
                   const SizedBox(width: 6),
-                  Flexible(
-                    child: UriBreadcrumb(
-                      uri: tabState.url,
-                      showHttpScheme: false,
-                      // The pill's own sideways drag belongs to the space
-                      // swipe on the bar.
-                      scrollable: false,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurface,
-                      ),
-                      // Long press on the address bar: the way into site
-                      // settings now that the favicon that used to open them
-                      // is gone.
-                      onTooltipTriggered: onSiteSettingsTap,
-                    ),
-                  ),
+                  Flexible(child: _address(theme)),
                 ],
               ),
             ),
           ),
         ),
-        const SizedBox(width: 8.0),
+        if (!isRail) const SizedBox(width: 8.0),
       ],
+    );
+  }
+
+  Widget _address(ThemeData theme) {
+    final url = tabState.url;
+    final style = theme.textTheme.bodyMedium?.copyWith(
+      color: theme.colorScheme.onSurface,
+    );
+    // Horizontal drags on the address belong to the space switcher.
+    if (!isRail || !url.isHttpOrHttps) {
+      return UriBreadcrumb(
+        uri: url,
+        showHttpScheme: false,
+        scrollable: false,
+        style: style,
+        onTooltipTriggered: onSiteSettingsTap,
+      );
+    }
+
+    return Tooltip(
+      message: url.displayString,
+      onTriggered: onSiteSettingsTap,
+      // Keep the domain suffix and port visible for long subdomains.
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        reverse: true,
+        physics: const NeverScrollableScrollPhysics(),
+        child: Text(
+          url.replace(userInfo: '').authority,
+          textDirection: TextDirection.ltr,
+          style: style,
+        ),
+      ),
     );
   }
 }
@@ -266,10 +299,12 @@ class _SecurityStatusIcon extends StatelessWidget {
 class _EmptyAppBarAddressField extends StatelessWidget {
   const _EmptyAppBarAddressField({
     required this.tabType,
+    required this.isRail,
     this.showSearchTools = false,
   });
 
   final TabType tabType;
+  final bool isRail;
   final bool showSearchTools;
 
   @override
@@ -299,12 +334,12 @@ class _EmptyAppBarAddressField extends StatelessWidget {
     );
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+      padding: EdgeInsets.symmetric(vertical: 8, horizontal: isRail ? 0 : 8),
       child: Container(
         width: double.infinity,
         decoration: BoxDecoration(
-          color: theme.colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(24),
+          color: _addressColor(theme, isRail),
+          borderRadius: BorderRadius.circular(isRail ? 8 : 24),
         ),
         clipBehavior: Clip.antiAlias,
         child: showSearchTools
