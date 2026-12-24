@@ -49,6 +49,9 @@ typedef _AddedTab = ({
 
 /// [TabRepository] without the database: records what the sheet asks for.
 class _RecordingTabRepository extends TabRepository {
+  _RecordingTabRepository([this._pending]);
+
+  final Future<String>? _pending;
   final added = <_AddedTab>[];
 
   @override
@@ -70,14 +73,14 @@ class _RecordingTabRepository extends TabRepository {
     bool launchedFromIntent = false,
     TabBackPromptBehavior? promptOnBackBehavior,
     void Function(String tabId)? onCreated,
-  }) async {
+  }) {
     added.add((
       url: url,
       tabMode: tabMode,
       spaceUuid: spaceUuid,
       containerSelection: containerSelection,
     ));
-    return 'tab-${added.length}';
+    return _pending ?? Future.value('tab-${added.length}');
   }
 }
 
@@ -171,6 +174,64 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('open-shared-space-space-1')));
     await tester.pumpAndSettle();
     expect(repository.added.single.url, Uri.parse('https://example.com/next'));
+    expect(find.byType(OpenSharedContent), findsNothing);
+  });
+
+  testWidgets('a space tap closes the sheet even while the tab is pending', (
+    tester,
+  ) async {
+    final pending = Completer<String>();
+    final repository = _RecordingTabRepository(pending.future);
+    await _pumpSheet(tester, repository);
+
+    final row = find.byKey(const ValueKey('open-shared-space-space-3'));
+    final tap = tester.widget<ListTile>(row).onTap!;
+    await tester.tap(row);
+    // A second touch can arrive before the first frame of the exit animation.
+    tap();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(OpenSharedContent), findsNothing);
+    expect(repository.added.single.spaceUuid, 'space-3');
+    final router = GoRouter.of(tester.element(find.text('home')));
+    unawaited(router.push<void>('/open?url=https://example.com/next'));
+    await tester.pumpAndSettle();
+    pending.complete('tab-1');
+    await tester.pumpAndSettle();
+    expect(find.text('https://example.com/next'), findsOneWidget);
+  });
+
+  testWidgets('a failed tab reports an error after the sheet has closed', (
+    tester,
+  ) async {
+    final pending = Completer<String>();
+    final repository = _RecordingTabRepository(pending.future);
+    await _pumpSheet(tester, repository);
+
+    await tester.tap(find.byKey(const ValueKey('open-shared-private')));
+    await tester.pumpAndSettle();
+    expect(find.byType(OpenSharedContent), findsNothing);
+    pending.completeError(StateError('tab creation failed'));
+    await tester.pumpAndSettle();
+    expect(find.text('Could not open link'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('invalid URLs can still be corrected before choosing a space', (
+    tester,
+  ) async {
+    final repository = _RecordingTabRepository();
+    await _pumpSheet(tester, repository);
+    final row = find.byKey(const ValueKey('open-shared-space-space-1'));
+    await tester.enterText(find.byType(TextFormField), 'invalid');
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(find.text('Invalid URL'), findsOneWidget);
+    expect(repository.added, isEmpty);
+    await tester.enterText(find.byType(TextFormField), 'https://example.com/');
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+    expect(repository.added.single.spaceUuid, 'space-1');
     expect(find.byType(OpenSharedContent), findsNothing);
   });
 

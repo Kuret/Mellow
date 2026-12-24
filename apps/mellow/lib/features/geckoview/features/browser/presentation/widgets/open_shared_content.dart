@@ -27,6 +27,7 @@ import 'package:flutter_mozilla_components/flutter_mozilla_components.dart'
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:mellow/core/design/app_colors.dart';
+import 'package:mellow/core/logger.dart';
 import 'package:mellow/extensions/uri.dart';
 import 'package:mellow/features/geckoview/domain/entities/tab_container_selection.dart';
 import 'package:mellow/features/geckoview/domain/repositories/tab.dart';
@@ -175,7 +176,8 @@ class OpenSharedContent extends HookConsumerWidget {
     /// [TabRepository.addTab] for private tabs, which belong to no space
     /// (invariant I3).
     Future<void> openTab(TabMode tabMode, {String? spaceUuid}) async {
-      if (formKey.currentState?.validate() != true) {
+      if (ModalRoute.of(context)?.isCurrent != true ||
+          formKey.currentState?.validate() != true) {
         return;
       }
 
@@ -187,21 +189,33 @@ class OpenSharedContent extends HookConsumerWidget {
         return;
       }
 
-      await ref
-          .read(tabRepositoryProvider.notifier)
-          .addTab(
-            url: parsedUrl,
-            tabMode: tabMode,
-            containerSelection: selectedContainer.value == null
-                ? const TabContainerSelection.unassigned()
-                : TabContainerSelection.specific(selectedContainer.value!),
-            spaceUuid: spaceUuid,
-            launchedFromIntent: true,
-            selectTab: true,
-          );
+      final tabs = ref.read(tabRepositoryProvider.notifier);
+      final container = selectedContainer.value;
+      final navigator = Navigator.of(context);
 
-      if (context.mounted) {
-        context.pop(true);
+      // Dismiss this sheet before yielding. The engine and database can still
+      // be working when the next link arrives.
+      context.pop(true);
+      try {
+        await tabs.addTab(
+          url: parsedUrl,
+          tabMode: tabMode,
+          containerSelection: container == null
+              ? const TabContainerSelection.unassigned()
+              : TabContainerSelection.specific(container),
+          spaceUuid: spaceUuid,
+          launchedFromIntent: true,
+          selectTab: true,
+        );
+      } catch (error, stackTrace) {
+        logger.e(
+          'Failed to open link',
+          error: error.runtimeType,
+          stackTrace: stackTrace,
+        );
+        if (navigator.mounted) {
+          showErrorMessage(navigator.context, 'Could not open link');
+        }
       }
     }
 
