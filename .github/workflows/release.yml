@@ -14,6 +14,10 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash
+
 concurrency:
   group: android-release-${{ github.ref }}
   cancel-in-progress: false
@@ -70,7 +74,8 @@ jobs:
 
       - name: Prepare dependencies and assets
         run: |
-          sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0' 'ndk;28.2.13676358'
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            'platforms;android-37.0' 'build-tools;37.0.0' 'ndk;28.2.13676358'
           flutter pub get --enforce-lockfile
           bash scripts/update-assets.sh --group url-cleaner --group url-shorteners --group ublock
           sh -e scripts/build-readability.sh
