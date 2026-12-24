@@ -1,0 +1,151 @@
+name: Android release
+
+on:
+  push:
+    branches: [main]
+    paths: [apps/mellow/pubspec.yaml]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Sign and publish a new version
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check release version
+        id: release
+        if: github.event_name == 'push' || inputs.publish
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          manifest=apps/mellow/pubspec.yaml
+          version=$(awk '/^version:/ {print $2}' "$manifest")
+          if [[ -n "$BEFORE" ]]; then
+            before=$(git show "$BEFORE:$manifest" | awk '/^version:/ {print $2}')
+            [[ "$before" != "$version" ]] || exit 0
+          fi
+          format='^[0-9]+\.[0-9]+\.[0-9]+\+[1-9][0-9]*$'
+          [[ "$version" =~ $format ]]
+          name=${version%+*}
+          code=${version##*+}
+          latest=$(git tag --list 'mellow-v*' --sort=-version:refname | sed -n '1p')
+          previous=$(git show "$latest:$manifest" | awk '/^version:/ {print $2}')
+          [[ "$previous" =~ $format && "$latest" == "mellow-v${previous%+*}" ]]
+          echo "Previous version $previous, requested $version"
+          [[ "$name" != "${previous%+*}" ]]
+          printf '%s\n' "${previous%+*}" "$name" | sort -VC
+          previous_code=${previous##*+}
+          (( code > previous_code ))
+          echo "version=$name" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          flutter-version: '3.47.3'
+
+      - name: Prepare dependencies and assets
+        run: |
+          sdkmanager 'platforms;android-37.0' 'build-tools;37.0.0' 'ndk;28.2.13676358'
+          flutter pub get --enforce-lockfile
+          bash scripts/update-assets.sh --group url-cleaner --group url-shorteners --group ublock
+          sh -e scripts/build-readability.sh
+
+      - name: Test Mellow
+        working-directory: apps/mellow
+        run: flutter test --no-pub --reporter expanded
+
+      # Gradle uses a disposable debug certificate when KEY_PATH is unset.
+      - name: Build arm64 APK
+        working-directory: apps/mellow
+        run: |
+          flutter build apk --no-pub --release --flavor alpha --split-per-abi \
+            --target-platform android-arm64 --no-tree-shake-icons
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.release.outputs.version
+        with:
+          name: apk-for-signing
+          path: apps/mellow/build/app/outputs/flutter-apk/app-arm64-v8a-alpha-release.apk
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  release:
+    needs: build
+    if: needs.build.outputs.version
+    name: Sign and publish Mellow ${{ needs.build.outputs.version }}
+    environment: android-signing
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: apk-for-signing
+
+      - name: Sign APK and verify Mellow certificate
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          umask 077
+          key=$(mktemp "$RUNNER_TEMP/mellow.XXXXXXXX")
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$KEYSTORE" | base64 --decode > "$key"
+          unset KEYSTORE
+          signer="$ANDROID_HOME/build-tools/37.0.0/apksigner"
+          apk="mellow-$VERSION-arm64.apk"
+          "$signer" sign --ks "$key" --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:KEY_PASSWORD --key-pass env:KEY_PASSWORD \
+            --out "$apk" app-arm64-v8a-alpha-release.apk
+          unset KEY_PASSWORD KEY_ALIAS
+          cert=$("$signer" verify --print-certs "$apk" | awk '/certificate SHA-256 digest:/ {print $NF}')
+          [[ "$cert" == 6be4c165fdf5785d70e40cc36272a3bc4becbf9434d9f9ebecc4aa5d1d29ee45 ]]
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk="mellow-$VERSION-arm64.apk"
+          tag="mellow-v$VERSION"
+          sha=$(sha256sum "$apk" | cut -d' ' -f1)
+          # A release approved after a manual tag was pushed must not reuse it.
+          refs=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tag" --jq '.[].ref')
+          if grep -Fxq "refs/tags/$tag" <<< "$refs"; then
+            echo "::error::Tag $tag already exists"
+            exit 1
+          fi
+          gh release create "$tag" "$apk" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "Mellow $VERSION" --generate-notes \
+            --notes "Personal build, arm64 only, Android 8.0+. Not affiliated with WebLibre, Zen Browser or Mozilla.
+
+          \`sha256  $sha\`"
