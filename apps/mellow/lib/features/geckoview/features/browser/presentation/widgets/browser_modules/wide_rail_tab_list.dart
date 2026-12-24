@@ -328,6 +328,17 @@ class WideRailTabRow extends ConsumerWidget {
     this.onClose,
   });
 
+  // Lift near-black favicons off the dark sidebar. Keep white and alpha
+  // unchanged and boost saturation to retain the colors of branded icons.
+  // dart format off
+  static const _darkIconFilter = ColorFilter.matrix([
+     1.2, -0.32, -0.32, 0, 112,
+    -0.32, 1.2,  -0.32, 0, 112,
+    -0.32,-0.32,  1.2,  0, 112,
+     0,    0,     0,    1,   0,
+  ]);
+  // dart format on
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // The same source the quick tab switcher draws from: live states for
@@ -344,8 +355,14 @@ class WideRailTabRow extends ConsumerWidget {
         TabState.$default(tabId);
     final isCold = ref.watch(tabPresenceProvider(tabId)) == TabPresence.cold;
 
+    final icon = TabIcon(
+      tabState: tabState,
+      iconSize: WideRailTabRowView.iconSize,
+    );
     return WideRailTabRowView(
-      icon: TabIcon(tabState: tabState, iconSize: WideRailTabRowView.iconSize),
+      icon: Theme.of(context).brightness == Brightness.dark
+          ? ColorFiltered(colorFilter: _darkIconFilter, child: icon)
+          : icon,
       title: tabState.titleOrAuthority,
       isActive: isActive,
       isCold: isCold,
